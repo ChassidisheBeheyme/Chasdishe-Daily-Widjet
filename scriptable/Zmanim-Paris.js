@@ -1,0 +1,162 @@
+// Zmanim Paris — widget pour l'app Scriptable (iPhone), lançable aussi depuis Raccourcis.
+// Affiche : date hébraïque, paracha de la semaine, Paris, les prochains zmanim (chabad.org, liste par défaut)
+// et la page de pitgamim du jour (au hasard parmi 550, sans répétition). Toucher la page l'ouvre en grand.
+
+// ---------- Réglages ----------
+const CITY = "Paris";
+const LOCATION_ID = 394;                 // Paris sur chabad.org
+const PAGE_COUNT = 550;
+const PAGES_URL = "https://cdn.jsdelivr.net/gh/ChassidisheBeheyme/Chasdishe-Daily-Widjet@9e621e0b9164e56456228e3600b3084fa1c5b42a/hebreu/";  // pages recadrées au plus près du texte
+const START = Date.UTC(2026, 11, 21) / 86400000;   // 21 décembre 2026
+
+// ---------- Couleurs ----------
+const BG = Color.dynamic(new Color("#FFFFFF"), new Color("#1C1C1E"));
+const INK = Color.dynamic(new Color("#111111"), new Color("#F2F2F2"));
+const GRAY = Color.dynamic(new Color("#111111", 0.7), new Color("#F2F2F2", 0.7));
+const BLUE = Color.dynamic(new Color("#2F6DB0"), new Color("#6AAEF2"));
+
+// ---------- Noms des zmanim ----------
+const NAMES = [
+  [/Dawn/, "Alot Hashachar", "Alot"], [/Misheyakir/, "Misheyakir", "Talit"], [/Sunrise/, "Hanetz Hachamah", "Hanetz"],
+  [/Shema/, "Sof Zman Shema", "Shema"], [/Shacharit/, "Sof Zman Tefillah", "Tefillah"], [/Midday/, "Chatzot Hayom", "Chatzot"],
+  [/Gedol/, "Mincha Gedolah", "Mincha G."], [/Ketan/, "Mincha Ketanah", "Mincha K."], [/Plag/, "Plag Hamincha", "Plag"],
+  [/Sunset/, "Shkiah", "Shkiah"], [/Nightfall/, "Tzeit Hakochavim", "Tzeit"], [/Midnight/, "Chatzot HaLailah", "Chatzot L."],
+];
+
+// ---------- Outils ----------
+const pad = n => String(n).padStart(2, "0");
+const dayNumber = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const hm = d => pad(d.getHours()) + ":" + pad(d.getMinutes());
+
+// Ordre mélangé fixe des 550 pages : chaque page revient une seule fois par cycle de 550 jours.
+function pageOrder() {
+  let seed = 5787;
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const a = Array.from({ length: PAGE_COUNT }, (_, i) => i + 1);
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function pageUrlFor(date) {
+  const i = ((dayNumber(date) - START) % PAGE_COUNT + PAGE_COUNT) % PAGE_COUNT;
+  return PAGES_URL + String(pageOrder()[i]).padStart(3, "0") + ".png";
+}
+
+// Zmanim et date hébraïque d'un jour, depuis le flux RSS de chabad.org.
+async function zmanimFor(date) {
+  const url = `https://www.chabad.org/tools/rss/zmanim.xml?locationId=${LOCATION_ID}&locationType=1&tdate=${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
+  const xml = await new Request(url).loadString();
+  const zm = [];
+  const re = /<title>([^<]+?) - (\d{1,2}):(\d{2}) (AM|PM) -- /g;
+  let m;
+  while ((m = re.exec(xml))) {
+    const name = NAMES.find(x => x[0].test(m[1]));
+    if (!name) continue;
+    const h = +m[2] % 12 + (m[4] === "PM" ? 12 : 0);
+    let at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, +m[3]);
+    if (/Midnight/.test(m[1]) && h < 12) at = new Date(at.getTime() + 86400000);
+    zm.push({ n: name[1], s: name[2], at });
+  }
+  const hd = /<hebrew_date>\s*([^<,]+?) (\d+), (\d+)\s*<\/hebrew_date>/.exec(xml);
+  return { zm, heb: hd ? `${hd[2]} ${hd[1]} ${hd[3]}` : "" };
+}
+
+// Paracha de la semaine, depuis hebcal.com (le mot après « Parashat »).
+async function parashaFor(date) {
+  const url = `https://www.hebcal.com/converter?cfg=json&date=${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}&g2h=1&strict=1`;
+  const j = await new Request(url).loadJSON();
+  const ev = (j.events || []).find(e => /^Parashat /.test(e));
+  return ev ? ev.replace(/^Parashat /, "") : "";
+}
+
+// ---------- Données ----------
+const now = new Date();
+const [d0, d1] = await Promise.all([zmanimFor(now), zmanimFor(addDays(now, 1))]);
+const parasha = await parashaFor(now);
+const sunset = d0.zm.find(z => z.n === "Shkiah");
+const hebDate = sunset && now >= sunset.at ? d1.heb : d0.heb;
+const upcoming = [...d0.zm, ...d1.zm].sort((a, b) => a.at - b.at).filter(z => z.at > now);
+const pageUrl = pageUrlFor(now);
+let pageImg = null;
+try { pageImg = await new Request(pageUrl).loadImage(); } catch (e) {}
+
+// ---------- Widget ----------
+const family = config.widgetFamily || "large";
+// Taille réelle du widget selon l'iPhone (en points), pour donner à la page toute la place qui reste.
+function widgetSize(fam) {
+  const sw = Math.round(Math.min(Device.screenSize().width, Device.screenSize().height));
+  const t = sw >= 428 ? [170, 364, 382] : sw >= 414 ? [169, 360, 379] : sw >= 390 ? [158, 338, 354] : sw >= 375 ? [155, 329, 345] : [141, 292, 311];
+  return fam === "medium" ? new Size(t[1], t[0]) : fam === "small" ? new Size(t[0], t[0]) : new Size(t[1], t[2]);
+}
+const WS = widgetSize(family);
+const PAD = 12;
+const w = new ListWidget();
+w.backgroundColor = BG;
+w.setPadding(PAD, PAD + 4, PAD, PAD);
+
+function text(stack, s, size, weight = "regular", color = INK) {
+  const t = stack.addText(s);
+  t.font = weight === "medium" ? Font.mediumSystemFont(size) : weight === "semibold" ? Font.semiboldSystemFont(size) : Font.systemFont(size);
+  t.textColor = color; t.lineLimit = 1; t.minimumScaleFactor = 0.6;
+  return t;
+}
+function zmanRow(stack, z, first, short, nameWidth, size = 15) {
+  const r = stack.addStack(); r.centerAlignContent();
+  const n = r.addStack(); if (nameWidth) n.size = new Size(nameWidth, 0);
+  text(n, short ? z.s : z.n, size, "regular", GRAY); n.addSpacer();
+  r.addSpacer(6);
+  const t = r.addText(hm(z.at)); t.textColor = INK;
+  t.font = first ? Font.semiboldMonospacedSystemFont(size) : Font.regularMonospacedSystemFont(size);
+}
+// Taille de l'image : exactement la forme de la page, la plus grande qui tient dans la place.
+function fitSize(img, maxW, maxH) {
+  const a = img.size.width / img.size.height;
+  const wd = Math.min(maxW, maxH * a);
+  return new Size(Math.floor(wd), Math.floor(wd / a));
+}
+function addPage(stack, maxW, maxH) {
+  if (!pageImg) return;
+  const img = stack.addImage(pageImg); img.imageSize = fitSize(pageImg, maxW, maxH); img.cornerRadius = 6; img.applyFittingContentMode();
+}
+
+if (family === "small") {
+  const col = w.addStack(); col.layoutVertically();
+  text(col, hebDate, 13); text(col, parasha || "—", 28, "medium"); text(col, CITY, 13, "regular", BLUE);
+  col.addSpacer();
+  upcoming.slice(0, 2).forEach((z, i) => zmanRow(col, z, i === 0, true, 70, 13));
+} else if (family === "large" || family === "extraLarge") {
+  // En-tête compact sur 2 lignes, puis la page aussi grande que possible.
+  const HEAD = 50;
+  const top = w.addStack(); top.size = new Size(WS.width - 2 * PAD - 4, HEAD); top.topAlignContent();
+  const left = top.addStack(); left.layoutVertically();
+  const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, 13); l1.addSpacer(8); text(l1, CITY, 13, "regular", BLUE);
+  text(left, parasha || "—", 28, "medium");
+  top.addSpacer();
+  const right = top.addStack(); right.layoutVertically(); right.spacing = 3;
+  upcoming.slice(0, 3).forEach((z, i) => zmanRow(right, z, i === 0, true, 62, 13));
+  w.addSpacer(6);
+  const row = w.addStack(); row.addSpacer();
+  addPage(row, WS.width - 2 * PAD, WS.height - 2 * PAD - HEAD - 6);
+  row.addSpacer();
+  w.addSpacer(0);
+} else {
+  // Medium : infos à gauche, la page à droite sur toute la hauteur.
+  const row = w.addStack(); row.centerAlignContent();
+  const left = row.addStack(); left.layoutVertically();
+  const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, 15); l1.addSpacer(10); text(l1, CITY, 15, "regular", BLUE);
+  text(left, parasha || "—", 34, "medium");
+  left.addSpacer();
+  upcoming.slice(0, 2).forEach((z, i) => zmanRow(left, z, i === 0, false, 128));
+  row.addSpacer(8);
+  addPage(row, 150, WS.height - 2 * PAD);
+}
+
+// Toucher le widget ouvre la page du jour, seule, en grand (on peut zoomer).
+w.url = pageUrl;
+// Nouvelle mise à jour au prochain zman (ou dans 1 h au plus).
+w.refreshAfterDate = upcoming[0] ? new Date(Math.min(upcoming[0].at.getTime() + 60000, now.getTime() + 3600000)) : new Date(now.getTime() + 3600000);
+
+if (config.runsInWidget) Script.setWidget(w);
+else if (family === "medium") await w.presentMedium();
+else await w.presentLarge();
+Script.complete();

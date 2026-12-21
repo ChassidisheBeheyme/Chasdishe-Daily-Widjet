@@ -22,8 +22,9 @@ Les pitgamim sont rangés dans le dossier `hebreu/`.
 | Dossier | Contenu |
 |---|---|
 | `hebreu/` | 550 pages, `001.png` à `550.png`, une page par jour |
+| `scriptable/Zmanim-Paris.js` | le script du widget pour l'app Scriptable |
 
-Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, cadre décoratif retiré.
+Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, cadre décoratif retiré, recadrée au plus près du texte.
 
 ## Utilisation par le widget
 
@@ -37,6 +38,45 @@ Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, c
 - Date hébraïque et zmanim (liste par défaut) : flux RSS de chabad.org pour Paris.
 - Paracha de la semaine : hebcal.com.
 - Les deux prochains zmanim changent au fil de la journée.
+
+## Installer le widget avec Scriptable
+
+Le widget fonctionne avec l'app gratuite **Scriptable** sur iPhone. On peut aussi le lancer depuis l'app **Raccourcis**.
+
+### 1. Installer Scriptable
+Télécharge **Scriptable** depuis l'App Store (gratuit).
+
+### 2. Copier le script
+1. Sur ton iPhone, ouvre le script en version texte brut :
+   https://raw.githubusercontent.com/ChassidisheBeheyme/Chasdishe-Daily-Widjet/main/scriptable/Zmanim-Paris.js
+2. Fais un appui long sur le texte, puis **Tout sélectionner** et **Copier**.
+
+### 3. Créer le script dans Scriptable
+1. Ouvre **Scriptable** et touche **+** en haut à droite.
+2. Colle le texte.
+3. Touche le titre en haut et renomme-le **Zmanim Paris**.
+4. Touche **Terminé**.
+5. Touche ▶ en bas pour voir un aperçu.
+
+### 4. Ajouter le widget sur l'écran d'accueil
+1. Fais un appui long sur un espace vide de l'écran d'accueil, puis touche **Modifier** et **Ajouter un widget**.
+2. Choisis **Scriptable**, en taille **Moyenne** ou **Grande**, puis touche **Ajouter le widget**.
+3. Fais un appui long sur le widget et touche **Modifier le widget**.
+4. **Script** : choisis **Zmanim Paris**.
+5. **Lors d'une interaction** : choisis **Ouvrir l'URL**. Toucher le widget ouvre alors la page du jour en grand, pour zoomer.
+
+### 5. Le lancer depuis Raccourcis (facultatif)
+1. Ouvre **Raccourcis** et touche **+**.
+2. Ajoute l'action **Exécuter le script** (Scriptable) et choisis **Zmanim Paris**.
+
+### Mettre à jour le script
+Quand le script change ici, recopie-le (étape 2) et remplace tout le texte du script dans Scriptable.
+
+### Ce que fait le script
+- Grande taille : date hébraïque, Paris, paracha et 3 prochains zmanim en haut, puis la page du jour aussi grande que possible.
+- Taille moyenne : les infos à gauche, la page à droite sur toute la hauteur.
+- La taille de la page s'adapte à ton modèle d'iPhone et à la forme de chaque page.
+- Le widget se met à jour à chaque nouveau zman.
 
 ## Ajouter ou remplacer des pages
 
