@@ -15,14 +15,13 @@ Ce dépôt contient les images des pitgamim. Le widget lit chaque jour la page d
 - **Toucher la page** l'ouvre en grand, seule, pour la lire et zoomer.
 - **Une page par jour :** 550 pages, soit environ un an et demi, puis on recommence.
 
-Les pitgamim sont rangés en deux dossiers : `hebreu/` et `yiddish/`.
+Les pitgamim sont rangés dans le dossier `hebreu/`.
 
 ## Contenu
 
 | Dossier | Contenu |
 |---|---|
 | `hebreu/` | 550 pages, `001.png` à `550.png`, une page par jour |
-| `yiddish/` | les pitgamim en yiddish (à venir) |
 
 Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, cadre décoratif retiré.
 
