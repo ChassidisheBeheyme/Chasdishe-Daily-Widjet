@@ -13,7 +13,7 @@ Ce dépôt contient les images des pitgamim. Le widget lit chaque jour la page d
   - les deux prochains zmanim (Ḥatsot, Minḥa Guedola, Chkia…), qui changent au fil de la journée ;
   - la page de pitgamim du jour : à droite en taille Medium, en grand sous l'en-tête en taille Large.
 - **Toucher la page** l'ouvre en grand, seule, pour la lire et zoomer.
-- **Une page par jour :** 550 pages, soit environ un an et demi, puis on recommence.
+- **Une page par jour, au hasard :** 550 pages, sans répétition pendant environ un an et demi.
 
 Les pitgamim sont rangés dans le dossier `hebreu/`.
 
@@ -27,9 +27,9 @@ Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, c
 
 ## Utilisation par le widget
 
-- La page 1 s'affiche le 21 décembre 2026, la page 2 le lendemain, et ainsi de suite jusqu'à la page 550. Le widget recommence ensuite à la page 1.
+- Chaque jour, le widget tire une page au hasard parmi les 550. Elle reste la même toute la journée, et aucune page ne revient avant que les 550 aient été montrées.
 - Adresse d'une page :
-  `https://raw.githubusercontent.com/ChassidisheBeheyme/Chasdishe-Daily-Widjet/main/hebreu/001.png`
+  `https://cdn.jsdelivr.net/gh/ChassidisheBeheyme/Chasdishe-Daily-Widjet@main/hebreu/001.png`
 - Toucher la page dans le widget ouvre cette image seule, qu'on peut agrandir pour la lire.
 
 ## Le widget
