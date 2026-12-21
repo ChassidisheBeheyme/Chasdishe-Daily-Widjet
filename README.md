@@ -4,6 +4,12 @@ Un widget iPhone (écran d'accueil et écran verrouillé) pour commencer chaque 
 
 Ce dépôt contient les images des pitgamim. Le widget lit chaque jour la page du jour ici.
 
+## Aperçu
+
+| Taille moyenne | Grande taille |
+|---|---|
+| <img src="captures/widget-moyen.png" width="300"> | <img src="captures/widget-grand.png" width="300"> |
+
 ## Le projet
 
 - **Pour qui :** pour avoir sous les yeux, sans ouvrir d'application, l'essentiel de la journée juive à Paris.
@@ -23,6 +29,7 @@ Les pitgamim sont rangés dans le dossier `hebreu/`.
 |---|---|
 | `hebreu/` | 550 pages, `001.png` à `550.png`, une page par jour |
 | `scriptable/Zmanim-Paris.js` | le script du widget pour l'app Scriptable |
+| `captures/` | captures d'écran du widget |
 
 Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, cadre décoratif retiré, recadrée au plus près du texte.
 
