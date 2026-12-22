@@ -1,6 +1,6 @@
 # Chasdishe Daily Widjet
 
-Un widget iPhone pour commencer chaque journée avec un peu de 'hassidout : la date hébraïque, la paracha de la semaine, les zmanim du moment, les shiourim du jour, le prochain jour Chabad et un **פתגם** (pitgam, une parole des Rabbis de Loubavitch) du jour.
+Un widget iPhone pour commencer chaque journée avec un peu de 'hassidout : la date hébraïque, la paracha de la semaine, les zmanim du moment, le prochain jour Chabad et un **פתגם** (pitgam, une parole des Rabbis de Loubavitch) du jour.
 
 Ce dépôt contient le script du widget, les images des pitgamim et les données du calendrier.
 
@@ -29,23 +29,17 @@ De haut en bas :
 1. **Première ligne :** la date hébraïque (« 13 Tevet 5787 »), puis le jour et la date en hébreu (« יום רביעי, י״ג טבת ה׳תשפ״ז »), et la ville à droite, avec une épingle.
 2. **En dessous, deux colonnes :**
    - **à gauche :** la paracha de la semaine en gros (« Vayechi »), puis son nom en hébreu, « פרשת ויחי », écrit en Ksav Chabad ;
-   - **à droite :** les prochains zmanim, avec leur nom complet comme sur chabad.org (« Chatzot HaLailah », « Alot Hashachar »…) et l'heure.
-3. **Une carte gris clair, en deux parties :**
-   - **à gauche :** le prochain jour Chabad, avec une pastille « J-6 · 19 Tevet » et le nom du jour en français ;
-   - **à droite :** les shiourim du jour du Hayom Yom, alignés à droite comme l'hébreu : le nom en bleu (חומש, תהלים, תניא) et le texte en entier.
-4. **Le pitgam du jour** (voir plus bas) : en vrai texte pour les pages 1 à 150, en image pour les autres. Le toucher l'ouvre en grand.
+   - **à droite :** les prochains zmanim en gros (16 points), avec leur nom complet comme sur chabad.org (« Chatzot HaLailah », « Alot Hashachar »…) et l'heure : 3 quand le pitgam du jour est court, sinon 2.
+3. **Le compte à rebours :** le prochain jour Chabad, avec une pastille « J-6 · 19 Tevet » et le nom du jour en français.
+4. **Le pitgam du jour** (voir plus bas), en vrai texte, sur toute la place qui reste. Le toucher l'ouvre en grand.
 
-**La mise en page suit la forme de la page du jour, sans jamais modifier l'image :**
-- **page courte et large :** il reste de la place, alors le widget affiche 4 ou 5 zmanim et met les shiourim en plus grand, sur un fond arrondi, sur toute la largeur ;
-- **page haute :** le widget reste compact (3 zmanim) pour laisser le plus de hauteur à la page. La page est un peu élargie (25 % au plus, le texte reste lisible), sur un fond dégradé bleu-violet.
+Le pitgam est écrit en entier quand il tient en 11,5 points ou plus ; sinon le widget en montre au moins 85 %, à la plus grande taille possible (9 points au minimum), et le toucher l'ouvre en entier. Les autres textes font au moins 11 points, comme le demande le guide Apple des widgets.
 
-Les textes du widget font au moins 11 points, comme le demande le guide Apple des widgets, sauf le pitgam : sa police se réduit jusqu'à 9 points pour montrer au moins 85 % du texte, et toucher le widget l'ouvre en entier.
-
-En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 zmanim à gauche, la page à droite. Les shiourim ne s'affichent qu'en grande taille.
+En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 zmanim à gauche, la page à droite. 
 
 ## Le pitgam du jour en texte
 
-Les pages 1 à 150 du livre « פתגמים » sont en texte (`calendrier/pitgamim-texte.json`). Pour ces pages, le widget écrit le pitgam au lieu de montrer l'image :
+Les 550 pages du livre « פתגמים » sont en texte (`calendrier/pitgamim-texte.json`). Pour ces pages, le widget écrit le pitgam au lieu de montrer l'image :
 
 - **1 partie :** elle est écrite seule, aussi grande que la place le permet.
 - **2 à 4 parties :** toutes s'affichent en même temps, **une section par partie**, séparées par un trait fin. La lettre (א., ב., ג.) est en bleu à droite.
@@ -68,7 +62,7 @@ Sans Heilig, mets `PIT_CHOICE = "frank"` en haut du script pour la police libre 
 Toutes les tailles sont calculées pour l'écran de l'iPhone : le texte des pitgamim fait entre 9 et 18 points : la plus grande taille qui montre au moins 85 % du texte, jamais moins de 9 points, et la largeur de chaque lettre de la police (Heilig ou Frank Ruhl Libre) est relevée dans le script, pour savoir combien de lignes prend un texte.
 
 Le script a été testé dans un simulateur qui reproduit Scriptable et mesure chaque texte :
-- les 329 parties des 150 pages, sur les 5 tailles d'iPhone (largeurs 320, 375, 390, 414 et 430 points) ;
+- les 795 parties des 550 pages, sur les 5 tailles d'iPhone (largeurs 320, 375, 390, 414 et 430 points) ;
 - les 61 noms de paracha, doubles compris ;
 - chaque jour du 20 décembre 2026 au 31 décembre 2028, avec la vraie date hébraïque, la vraie paracha, le vrai jour Chabad et la vraie page du jour.
 

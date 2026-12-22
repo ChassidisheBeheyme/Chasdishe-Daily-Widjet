@@ -159,10 +159,10 @@ const TEXT_URL = "https://raw.githubusercontent.com/ChassidisheBeheyme/Chasdishe
 const PIT_CHOICE = "heilig";
 const PIT_FONTS = {
   heilig: { name: "OTHeilig", bold: "OTHeilig", lh: 1.11, file: "OT Heilig.otf", url: null,
-    w: {"ִֶַָּ": 0.0, ".׳": 0.2, ",;": 0.23, "()": 0.25, "[": 0.27, "!": 0.28, "/:": 0.3, "זי": 0.31, "ן": 0.32, "ו": 0.33, " ": 0.34, "]": 0.35, "נ": 0.37, "־״”": 0.38, "?": 0.4, "1ג„": 0.41, "3": 0.44, "24569": 0.45, "078=": 0.46, "בדלר": 0.48, "כצ": 0.49, "ספ": 0.5, "ף": 0.51, "ק": 0.52, "חךץ": 0.53, "אםע": 0.54, "הטמ": 0.55, "ת": 0.56, "ש": 0.65, "–": 0.66} },
+    w: {"ְִֵֶַָּ": 0.0, ".׳": 0.2, ",;": 0.23, "()": 0.25, "[": 0.27, "!": 0.28, "/:": 0.3, "זי": 0.31, "ן": 0.32, "ו": 0.33, " ": 0.34, "]": 0.35, "נ": 0.37, "־״”": 0.38, "?": 0.4, "1ג„": 0.41, "3": 0.44, "24569": 0.45, "078=": 0.46, "בדלר": 0.48, "כצ": 0.49, "ספ": 0.5, "ף": 0.51, "ק": 0.52, "חךץ": 0.53, "אםע": 0.54, "הטמ": 0.55, "ת": 0.56, "ש": 0.65, "–": 0.66} },
   frank: { name: "FrankRuhlLibre-Regular", bold: "FrankRuhlLibre-Bold", lh: 1.3, file: "FrankRuhlLibre-Regular.ttf",
     url: "https://raw.githubusercontent.com/ChassidisheBeheyme/Chasdishe-Daily-Widjet/main/polices/",
-    w: {"ִֶַָּ": 0.0, "׳": 0.17, "ן": 0.23, " ": 0.24, "ז": 0.25, ",": 0.26, ";י": 0.27, "!.:ו": 0.28, "[]": 0.29, "/־״": 0.32, "()נ": 0.33, "ג": 0.34, "–": 0.39, "”„": 0.41, "ץ": 0.43, "ד": 0.45, "1?ע": 0.47, "בךכףצר": 0.48, "ל": 0.49, "ק": 0.5, "ספ": 0.51, "7": 0.52, "58אהט": 0.53, "4םמ": 0.54, "23=ח": 0.55, "069": 0.56, "ת": 0.57, "ש": 0.61} },
+    w: {"ְִֵֶַָּ": 0.0, "׳": 0.17, "ן": 0.23, " ": 0.24, "ז": 0.25, ",": 0.26, ";י": 0.27, "!.:ו": 0.28, "[]": 0.29, "/־״": 0.32, "()נ": 0.33, "ג": 0.34, "–": 0.39, "”„": 0.41, "ץ": 0.43, "ד": 0.45, "1?ע": 0.47, "בךכףצר": 0.48, "ל": 0.49, "ק": 0.5, "ספ": 0.51, "7": 0.52, "58אהט": 0.53, "4םמ": 0.54, "23=ח": 0.55, "069": 0.56, "ת": 0.57, "ש": 0.61} },
 };
 const PF = PIT_FONTS[PIT_CHOICE] || null;
 const PIT_FONT = PF ? PF.name : "";
@@ -338,14 +338,14 @@ a{display:block;text-align:center;color:var(--blue);font-size:16px;padding:8px 0
 @media (min-width:768px){.slide{padding:10px 32px 14px}.card{max-width:680px;margin:0 auto;padding:34px 38px 28px}.t{font-size:27px}.l{font-size:40px}h1{font-size:26px}}
 @media (orientation:landscape) and (max-height:500px){header{padding-top:10px}.hint{display:none}.t{font-size:19px;line-height:1.45}.l{font-size:26px;margin-bottom:6px}}</style></head><body>
 <header><h1>פתגמים · עמוד ${pageNum}</h1><span id="n" dir="ltr"></span></header>${pageText[0].h ? `<div class="sub">${esc(pageText[0].h)}</div>` : ""}
-<div class="track" id="tr">${pageText.map((it, i) => `<section class="slide" id="p${i + 1}"><div class="card"><div class="l">${esc(it.l)}.</div><div class="t">${esc(it.t)}</div>${it.s ? `<div class="s">${esc(it.s)}</div>` : ""}</div></section>`).join("")}</div>
+<div class="track" id="tr">${pageText.map((it, i) => `<section class="slide" id="p${i + 1}"><div class="card">${it.l ? `<div class="l">${esc(it.l)}.</div>` : ""}<div class="t">${esc(it.t)}</div>${it.s ? `<div class="s">${esc(it.s)}</div>` : ""}</div></section>`).join("")}</div>
 <div class="dots" id="d">${pageText.map((it, i) => `<b data-i="${i + 1}"></b>`).join("")}</div>
 ${pageText.length > 1 ? `<div class="hint">Glisse pour passer au pitgam suivant</div>` : ""}
 <a href="${pageUrl}">Voir la page du livre</a>
 <script>
 const tr=document.getElementById('tr'),sl=[...tr.children],dots=[...document.querySelectorAll('#d b')],L=${JSON.stringify(pageText.map(it => it.l))};
 function cur(){const r=tr.getBoundingClientRect();let b=0,m=1e9;sl.forEach((s,i)=>{const d=Math.abs(s.getBoundingClientRect().left-r.left);if(d<m){m=d;b=i}});return b}
-function upd(){const i=cur();dots.forEach((d,j)=>d.classList.toggle('on',j===i));document.getElementById('n').textContent=L[i]+' · '+(i+1)+' / '+sl.length}
+function upd(){const i=cur();dots.forEach((d,j)=>d.classList.toggle('on',j===i));document.getElementById('n').textContent=(L[i]?L[i]+' · ':'')+(i+1)+' / '+sl.length}
 tr.addEventListener('scroll',()=>requestAnimationFrame(upd));
 dots.forEach(d=>d.onclick=()=>sl[d.dataset.i-1].scrollIntoView({behavior:'smooth',inline:'center'}));
 sl[${sel - 1}].scrollIntoView({inline:'center'});upd();
@@ -489,7 +489,7 @@ if (family === "small") {
   // K = 1 sur un grand iPhone (widget de 364 points de large), plus petit sur les petits écrans.
   const K = WS.width / 364, F = n => Math.round(n * K * 2) / 2;
   const W = WS.width - 2 * PAD - 12;               // marge de sécurité : rien ne touche le bord droit
-  const ZS = F(14), TIME_W = Math.ceil(ZS * 3.3), RIGHT_W = Math.round(W * 0.55), LEFT_W = W - RIGHT_W - 6;
+  const ZS = F(16), RIGHT_W = Math.round(W * 0.6), LEFT_W = W - RIGHT_W - 6;   // zmanim en gros (16 points)
   // En-tête : 1re ligne sur toute la largeur (date, date en hébreu avec le jour, la ville à droite),
   // puis la paracha à gauche et les 3 zmanim à droite.
   const ROW1 = Math.ceil(F(13) * 1.35), GAP = 5, AVAIL = WS.height - 2 * PAD;
@@ -499,14 +499,12 @@ if (family === "small") {
   // La page garde sa forme. Elle est posée sur un fond gris arrondi ; la place qui reste va aux infos.
   const MAT = Math.round(6 * K);
   const pageNat = pageImg ? (W - 2 * MAT) * pageImg.size.height / pageImg.size.width + 2 * MAT : 0;
-  const ZSP = Math.round(3 * K), ZROW = ZS * 1.3;
+  const ZSP = Math.round(3 * K);
   const pHe = parashaHe(parasha);
-  // Carte grise : à gauche le prochain jour Chabad (sous la paracha), à droite les shiourim (sous les zmanim).
-  const CP = Math.round(9 * K), CL = LEFT_W - CP, CR = W - 2 * CP - CL - 6;
-  // Une « mise en page » de l'en-tête : nombre de zmanim, tailles. compact = en-tête resserré (2 zmanim,
-  // paracha plus petite), utilisé seulement quand le pitgam du jour a besoin de place.
-  // Nom de la paracha : à la taille qui tient dans la colonne ; un nom double ou long (Vayakhel-Pekudei,
-  // Vezot Haberakhah) passe sur 2 lignes plutôt que de devenir minuscule ou d'être coupé.
+  // En-tête du grand widget, en 3 lignes, pour laisser le plus de place au pitgam :
+  //  1. la date, la date en hébreu, Paris ;
+  //  2. la paracha (nom et titre en Ksav Chabad) à gauche, les prochains zmanim en gros à droite ;
+  //  3. le compte à rebours du prochain jour Chabad (pastille, puis son nom).
   const PNAME = parasha || "—";
   const PCW = 0.6;                                   // largeur moyenne d'une lettre (SF, demi-gras)
   const parashaW = ps => PNAME.length * ps * PCW;
@@ -520,35 +518,36 @@ if (family === "small") {
     const two = Math.min(psMax, Math.floor(LEFT_W / (PNAME2.w * PCW) * 2) / 2);
     return two > one ? { ps: two, lines: 2 } : { ps: one, lines: 1 };
   };
-  const plan = (nZ, ss, bs, compact = false) => {
-    const zs = compact ? S(12.5) : ZS, zrow = zs * 1.3, zH = nZ * zrow + (nZ - 1) * ZSP;
-    const HE = compact ? S(11) : S(15), heH = pHe ? HE * 2.4 : 0;
-    // En-tête compact : « Vayechi » et « פרשת ויחי » côte à côte quand ils tiennent (le nom peut descendre à
-    // 15 points) ; sinon (nom long, comme Vayakhel-Pekudei) le titre hébreu passe dessous.
-    let PS = compact ? F(19) : Math.max(F(28), Math.min(F(36), Math.floor((zH - heH) / 1.2)));
-    let side = false, nlines = 1, kwUse = 0;
-    if (compact && ksavImg) {
-      // Côte à côte : le nom descend jusqu'à 15 points, le titre hébreu jusqu'aux 3/4 de sa taille.
+  // Compte à rebours : la pastille, puis le nom du jour à sa droite (2 lignes au plus, jamais coupé).
+  const CDS = S(12.5);
+  const cdLabel = nextDay ? `${whenText(nextDay)} · ${nextDay.heb}` : "";
+  const PILL_W = nextDay ? Math.min(Math.round(W * 0.55), Math.ceil(sysW(cdLabel, CDS, true)) + 18) : 0;
+  const CD_NAME_W = W - PILL_W - 8;
+  const cdNL = nextDay ? Math.min(3, Math.max(1, Math.ceil(sysW(nextDay.name, CDS) * 1.08 / CD_NAME_W))) : 0;
+  const CDH = nextDay ? Math.ceil(Math.max(CDS * 1.25 + 7, cdNL * CDS * 1.22)) : 0;
+  const plan = (nZ) => {
+    const zs = ZS, zrow = zs * 1.3, zH = nZ * zrow + (nZ - 1) * ZSP;
+    const HE = S(15);
+    let PS = F(26), side = false, nlines = 1, kwUse = 0, kH = 0;
+    if (ksavImg) {
+      // « Vayechi » et « פרשת ויחי » côte à côte quand ils tiennent (le nom peut descendre à 17 points,
+      // le titre hébreu aux 3/4 de sa taille) ; sinon (nom long) le titre hébreu passe dessous.
       const kw = ksavImg.size.width * HE * 1.75 / 150;
-      for (let ps = F(19); ps >= Math.min(F(19), 15); ps -= 0.5) {
-        const rem = LEFT_W - parashaW(ps) * 1.12 - Math.round(6 * K);   // 12 % de marge (lettres larges : m, w…)
+      for (let ps = F(26); ps >= Math.min(F(26), 17); ps -= 0.5) {
+        const rem = LEFT_W - parashaW(ps) * 1.12 - Math.round(6 * K);
         if (rem >= kw * 0.75) { PS = ps; side = true; kwUse = Math.min(kw, rem); break; }
       }
-    }
-    if (!side) { const f = nameFit(PS); PS = f.ps; nlines = f.lines; }
+      const sc = side ? kwUse / ksavImg.size.width : Math.min(HE * 1.75 / 150, LEFT_W / ksavImg.size.width);
+      kH = ksavImg.size.height * sc;
+    } else if (pHe) kH = HE * 1.3;
+    if (!side) { const f = nameFit(F(26)); PS = f.ps; nlines = f.lines; }
     const nameH = PS * 1.2 * nlines;
-    const block = Math.ceil(compact && side ? Math.max(zH, nameH, heH) : Math.max(zH, nameH + heH)) + 2;
-    const nl = nextDay ? Math.min(5, Math.ceil(sysW(nextDay.name + " — " + nextDay.heb, bs) * 1.22 / CL)) : 0;
-    const dayH = nextDay ? Math.round(20 * K) + 4 + nl * bs * 1.3 : 0;   // le nom peut prendre jusqu'à 5 lignes
-    const shi = shiurimHeight(ss, CR);
-    const card = (shi || dayH) ? Math.ceil(Math.max(shi, dayH)) + 2 * CP : 0;
-    const info = ROW1 + GAP + block + (card ? GAP + card : 0);
-    return { nZ, ss, bs, HE, PS, block, nl, card, info, zs, timeW: Math.ceil(zs * 3.3), compact, side, nlines, kwUse };
+    const block = Math.ceil(Math.max(zH, side ? Math.max(nameH, kH) : nameH + kH)) + 2;
+    const info = ROW1 + GAP + block + (CDH ? GAP + CDH : 0);
+    return { nZ, HE, PS, block, info, zs, timeW: Math.ceil(zs * 3.3), side, nlines, kwUse };
   };
-  const plans = [];
-  [4, 3].forEach(nZ => [15, 14, 13.5, 13, 12.5, 12].forEach(n => plans.push(plan(nZ, S(n), S(n - 0.5)))));
-  plans.push(plan(3, MIN, MIN));
-  plans.push(plan(2, MIN, MIN, true));              // en-tête compact, en dernier recours
+  // 3 zmanim quand le pitgam du jour tient bien, sinon 2.
+  const plans = [plan(3), plan(2)];
   // ---- Pitgam en texte : il est posé sur un panneau doux ; à droite, une colonne de boutons א ב ג (un par
   // partie de la page) qui sert aussi de lettre. Pas de cadre en double : toute la hauteur va au texte.
   const PP = Math.round(10 * K);                     // marge intérieure du panneau
@@ -574,7 +573,7 @@ if (family === "small") {
   // Source : bien plus petite que le texte (environ 70 %, 10 points au moins), comme dans le livre.
   // Le but : montrer au moins 85 % du texte dans le widget (le reste s'ouvre en touchant). La police se
   // réduit juste ce qu'il faut pour y arriver, sans descendre sous 9 points.
-  const PIT_GOAL = 0.85, PIT_FLOOR = 9;
+  const PIT_GOAL = 0.85, PIT_FLOOR = 9, PIT_WHOLE = 11.5;
   const SRC_MIN = 7;
   const srcSize = ts => Math.max(SRC_MIN, Math.round(ts * 0.72 * 2) / 2);
   const pitH = (it, ts, tw) => textLines(it.t, ts, tw) * ts * LH
@@ -606,15 +605,17 @@ if (family === "small") {
     });
     if (!best.roomy) { const p = plans[plans.length - 1], box = AVAIL - p.info - GAP - 2 * PP; best = { key: [0], p, ts: PIT_MIN, k: 0, box, cols: colsFor(box) }; }
     L = best.p; TXT = best;
-    // ---- 2 à 4 parties : toutes affichées en même temps, une section par partie (lettre en bleu à droite,
+    // ---- 1 à 4 parties : toutes affichées en même temps, une section par partie (lettre en bleu à droite,
     // texte, source). Même taille de texte pour toutes. Si tout ne tient pas, chaque partie garde au moins
     // 2 lignes et la place restante va d'abord aux plus courtes, qui restent entières ; les autres finissent
     // par « … » et s'ouvrent en entier en les touchant.
-    if (NB >= 2 && NB <= 4) {
+    if (NB >= 1 && NB <= 4) {
       const SPD = Math.round(3 * K);                 // espace au-dessus et au-dessous de chaque séparateur
       const PPs = Math.round(6 * K);                 // marge intérieure du panneau quand les parties sont séparées
-      const LWd = ts => Math.ceil(ts * 1.25);       // colonne de la lettre
-      const twd = ts => W - 2 * PPs - LWd(ts) - Math.round(6 * K);
+      // Colonne de la lettre (א, ב, ג) ; une page sans lettres (un seul texte) prend toute la largeur.
+      const HASL = pageText.some(it => it.l);
+      const LWd = ts => HASL ? Math.ceil(ts * 1.25) : 0;
+      const twd = ts => W - 2 * PPs - LWd(ts) - (HASL ? Math.round(6 * K) : 0);
       const fixed = (NB - 1) * (2 * SPD + 1);
       // Source de chaque partie : à sa taille normale pour une partie courte ; en tout petit (11 points) à la
       // fin d'une partie longue (plus de 4 lignes) ou coupée. Une partie sans source n'en a pas.
@@ -650,12 +651,11 @@ if (family === "small") {
         const box = AVAIL - p.info - GAP - 2 * PPs - 4;
         for (let ts = S(16); ts >= PIT_FLOOR; ts -= 0.5) {
           const r = lay(ts, box);
-          // D'abord au moins 85 % du texte, à la plus grande taille possible (14 points suffisent), puis l'en-tête
-          // le plus complet. Si même à 9 points on n'y arrive pas : le plus de texte possible à 9 points.
-          const goal = r.shown >= PIT_GOAL ? 1 : 0;
-          const key = [goal, goal ? Math.min(ts, 13.5) : Math.floor(r.shown * 50), -pi, ts];
+          // 1. Tout le texte, s'il tient en 11,5 points ou plus ; 2. sinon au moins 85 %, à la plus grande taille.
+          const whole = r.fit === 1 && ts >= PIT_WHOLE ? 1 : 0, goal = r.shown >= PIT_GOAL ? 1 : 0;
+          const key = [whole, goal, goal ? Math.min(ts, 14) : Math.floor(r.shown * 50), -pi, ts];
           if (r.fit && (!sb || better(key, sb.key))) sb = { key, p, ts, box, r, SPD, PPs, LWd: LWd(ts), TWd: twd(ts) };
-          if (r.fit && goal) break;
+          if (r.fit === 1) break;
         }
       });
       if (sb) { L = sb.p; TXT = { split: true, ...sb, longPart: it => longPart(it, sb.ts) }; }
@@ -691,12 +691,11 @@ if (family === "small") {
   const pin = r1.addImage(SFSymbol.named("mappin.circle.fill").image); pin.imageSize = new Size(F(12), F(12)); pin.tintColor = BLUE;
   r1.addSpacer(3); text(r1, CITY, S(12.5), "semibold", BLUE);
   w.addSpacer(GAP + extra);
-  // Paracha (en lettres latines, puis en hébreu) à gauche, centrée en hauteur ; les zmanim à droite.
+  // 2e ligne : la paracha à gauche, les zmanim en gros à droite.
   const top = w.addStack(); top.size = new Size(W, L.block); top.centerAlignContent();
   const left = top.addStack(); left.layoutVertically(); left.size = new Size(LEFT_W, L.block);
   left.addSpacer();
-  // Largeur du titre en Ksav Chabad (calculée d'abord : en en-tête compact, il est à côté de « Vayechi »).
-  const SIDE = L.compact && L.side;
+  const SIDE = L.side;
   const ksavSc = ksavImg ? (SIDE ? L.kwUse / ksavImg.size.width : Math.min(L.HE * 1.75 / 150, LEFT_W / ksavImg.size.width)) : 0;
   const ksavW = ksavImg ? Math.floor(ksavImg.size.width * ksavSc) : 0;
   const l2 = left.addStack(); l2.centerAlignContent(); if (SIDE) l2.size = new Size(LEFT_W, 0);
@@ -707,8 +706,6 @@ if (family === "small") {
   if (pHe) {
     const l3 = SIDE ? l2 : left.addStack(); if (!SIDE) l3.size = new Size(LEFT_W, 0);
     if (ksavImg) {
-      // Titre en Ksav Chabad : les images sont dessinées à 150 px par corps de police, donc toutes les paracha
-      // ont la même taille de lettres (un peu plus petites si le nom est trop long pour la colonne).
       const ki = l3.addImage(ksavImg); ki.imageSize = new Size(ksavW, Math.floor(ksavImg.size.height * ksavSc));
       ki.tintColor = BLUE;
     } else { const h = text(l3, `פרשת ${pHe}`, L.HE, "semibold", BLUE); h.minimumScaleFactor = 0.7; }
@@ -721,16 +718,18 @@ if (family === "small") {
   const zb = right.addStack(); zb.layoutVertically(); zb.spacing = ZSP;
   upcoming.slice(0, L.nZ).forEach((z, i) => zmanRow(zb, z, i === 0, false, RIGHT_W - L.timeW - 4, L.zs, L.timeW));
   right.addSpacer();
-  if (L.card) {
+  // 3e ligne : le compte à rebours du prochain jour Chabad.
+  if (CDH) {
     w.addSpacer(GAP + extra);
-    const card = w.addStack(); card.size = new Size(W, L.card); card.centerAlignContent();
-    card.backgroundColor = CARD; card.cornerRadius = R; card.setPadding(CP, CP, CP, CP);
-    const cl = card.addStack(); cl.layoutVertically(); cl.size = new Size(CL, 0);
-    if (nextDay) chabadBadge(cl, L.bs, true, L.nl, CL);
-    card.addSpacer(3);
-    const sep = card.addStack(); sep.size = new Size(1, L.card - 2 * CP - 4); sep.backgroundColor = Color.dynamic(new Color("#000000", 0.08), new Color("#FFFFFF", 0.12));
-    card.addSpacer(2);
-    shiurimRows(card, L.ss, CR);
+    const cd = w.addStack(); cd.size = new Size(W, CDH); cd.centerAlignContent();
+    const pill = cd.addStack(); pill.cornerRadius = 7; pill.setPadding(3, 8, 3, 8); pill.size = new Size(PILL_W, 0);
+    const g = new LinearGradient(); g.colors = [new Color("#2F6DB0"), new Color("#6A4FD1")]; g.locations = [0, 1];
+    g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1); pill.backgroundGradient = g;
+    const pl = text(pill, cdLabel, CDS, "semibold", Color.white()); pl.minimumScaleFactor = 0.75;
+    cd.addSpacer(8);
+    const nb = cd.addStack(); nb.size = new Size(CD_NAME_W, 0);
+    const nt = text(nb, nextDay.name, CDS, "regular", GRAY); nt.lineLimit = cdNL; nt.minimumScaleFactor = 0.85;
+    nb.addSpacer();
   }
   w.addSpacer(GAP + extra);
   const row = w.addStack(); row.size = new Size(W, pageH); row.centerAlignContent();
@@ -770,9 +769,11 @@ if (family === "small") {
         const st = sr.addText(it.s); st.font = pitFont(ss); st.textColor = GRAY; st.lineLimit = 2; st.minimumScaleFactor = 0.9;
         sr.addSpacer();
       }
-      sec.addSpacer(Math.round(6 * K));
-      const lb = sec.addStack(); lb.size = new Size(TXT.LWd, 0); lb.addSpacer();
-      const l = lb.addText(it.l + "."); l.font = pitFont(ts, true); l.textColor = BLUE; l.lineLimit = 1;
+      if (TXT.LWd) {
+        sec.addSpacer(Math.round(6 * K));
+        const lb = sec.addStack(); lb.size = new Size(TXT.LWd, 0); lb.addSpacer();
+        const l = lb.addText(it.l ? it.l + "." : ""); l.font = pitFont(ts, true); l.textColor = BLUE; l.lineLimit = 1;
+      }
     });
     list.addSpacer();
   } else if (TXT) {
