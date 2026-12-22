@@ -109,7 +109,7 @@ async function zmanimFor(date) {
     zm.push({ n: name[1], s: name[2], at });
   }
   const hd = /<hebrew_date>\s*([^<,]+?) (\d+), (\d+)\s*<\/hebrew_date>/.exec(xml);
-  return { zm, heb: hd ? `${hd[2]} ${hd[1]} ${hd[3]}` : "", hMonth: hd ? hd[1].trim() : "", hDay: hd ? +hd[2] : 0 };
+  return { zm, heb: hd ? `${hd[2]} ${hd[1]} ${hd[3]}` : "", hMonth: hd ? hd[1].trim() : "", hDay: hd ? +hd[2] : 0, hYear: hd ? +hd[3] : 0 };
 }
 
 // Paracha de la semaine, depuis hebcal.com (le mot après « Parashat »).
@@ -144,15 +144,72 @@ async function shiurimFor(month, day) {
   return data[`${m} ${day}`] || (m === "Cheshvan" && day === 30 ? data["Cheshvan 29"] : null);
 }
 
+// Paracha en hébreu (comme dans le Hayom Yom) et montée du jour : le חומש est calculé pour l'année en cours,
+// parce que les PDF du Hayom Yom suivent le calendrier d'une ancienne année (tav-shin-gimel).
+const PARASHA_HE = {
+  "Bereshit": "בראשית", "Noach": "נח", "Lech-Lecha": "לך לך", "Vayera": "וירא", "Chayei Sara": "חיי שרה", "Toldot": "תולדות",
+  "Vayetzei": "ויצא", "Vayishlach": "וישלח", "Vayeshev": "וישב", "Miketz": "מקץ", "Vayigash": "ויגש", "Vayechi": "ויחי",
+  "Shemot": "שמות", "Vaera": "וארא", "Bo": "בא", "Beshalach": "בשלח", "Yitro": "יתרו", "Mishpatim": "משפטים",
+  "Terumah": "תרומה", "Tetzaveh": "תצוה", "Ki Tisa": "תשא", "Vayakhel": "ויקהל", "Pekudei": "פקודי",
+  "Vayikra": "ויקרא", "Tzav": "צו", "Shmini": "שמיני", "Tazria": "תזריע", "Metzora": "מצורע", "Achrei Mot": "אחרי מות",
+  "Kedoshim": "קדושים", "Emor": "אמור", "Behar": "בהר", "Bechukotai": "בחוקותי",
+  "Bamidbar": "במדבר", "Nasso": "נשא", "Beha'alotcha": "בהעלותך", "Sh'lach": "שלח", "Korach": "קרח", "Chukat": "חוקת",
+  "Balak": "בלק", "Pinchas": "פנחס", "Matot": "מטות", "Masei": "מסעי",
+  "Devarim": "דברים", "Vaetchanan": "ואתחנן", "Eikev": "עקב", "Re'eh": "ראה", "Shoftim": "שופטים", "Ki Teitzei": "תצא",
+  "Ki Tavo": "תבוא", "Nitzavim": "נצבים", "Vayeilech": "וילך", "Ha'azinu": "האזינו", "Vezot Haberakhah": "ברכה",
+};
+const COMBINED = ["Vayakhel-Pekudei", "Tazria-Metzora", "Achrei Mot-Kedoshim", "Behar-Bechukotai", "Chukat-Balak", "Matot-Masei", "Nitzavim-Vayeilech"];
+// Dimanche → פרשה ראשונה, lundi → שני … Chabbat → שביעי.
+const ALIYAH = ["פרשה ראשונה", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שביעי"];
+function parashaHe(name) {
+  if (!name) return "";
+  name = name.replace(/[’‘`]/g, "'");               // hebcal écrit Beha’alotcha avec une apostrophe courbe
+  if (PARASHA_HE[name]) return PARASHA_HE[name];
+  if (COMBINED.includes(name)) return name.split("-").map(n => PARASHA_HE[n] || n).join("-");
+  return "";
+}
+function chumashFor(name, weekday) {
+  const he = parashaHe(name);
+  return he ? `${he}, ${ALIYAH[weekday]} עם פירש"י.` : "";
+}
+
+// Date hébraïque en lettres : « יום רביעי, י״ג טבת ה׳תשפ״ז ».
+const HEB_MONTH = { "Tishrei": "תשרי", "Cheshvan": "חשון", "Kislev": "כסלו", "Tevet": "טבת", "Shevat": "שבט", "Adar I": "אדר א׳",
+  "Adar II": "אדר ב׳", "Nissan": "ניסן", "Iyar": "אייר", "Sivan": "סיון", "Tammuz": "תמוז", "Av": "אב", "Elul": "אלול" };
+const WEEKDAY_HE = ["יום ראשון", "יום שני", "יום שלישי", "יום רביעי", "יום חמישי", "יום שישי", "שבת קודש"];
+function gematria(n) {
+  const L = [[400, "ת"], [300, "ש"], [200, "ר"], [100, "ק"], [90, "צ"], [80, "פ"], [70, "ע"], [60, "ס"], [50, "נ"], [40, "מ"],
+    [30, "ל"], [20, "כ"], [10, "י"], [9, "ט"], [8, "ח"], [7, "ז"], [6, "ו"], [5, "ה"], [4, "ד"], [3, "ג"], [2, "ב"], [1, "א"]];
+  let s = "";
+  while (n >= 400) { s += "ת"; n -= 400; }
+  if (n === 15) s += "טו"; else if (n === 16) s += "טז";
+  else for (const [v, l] of L) while (n >= v) { s += l; n -= v; }
+  return s.length === 1 ? s + "׳" : s.slice(0, -1) + "״" + s.slice(-1);
+}
+function hebDateLetters(month, day, year, weekday) {
+  const m = (MONTH_KEYS.find(([re]) => re.test((month || "").toLowerCase())) || [])[1];
+  const mon = m === "Adar II" && /^adar$/i.test(month) ? "אדר" : HEB_MONTH[m];
+  if (!mon || !day) return "";
+  const y = year ? `${gematria(Math.floor(year / 1000))}${gematria(year % 1000)}` : "";
+  return `${WEEKDAY_HE[weekday]}, ${gematria(day)} ${mon}${y ? " " + y : ""}`;
+}
+
 // ---------- Données ----------
 const now = new Date();
 const [d0, d1] = await Promise.all([zmanimFor(now), zmanimFor(addDays(now, 1))]);
-const parasha = await parashaFor(now);
 const sunset = d0.zm.find(z => z.n === "Shkiah");
-const hebDay = sunset && now >= sunset.at ? d1 : d0;
+// Après la chkia, on est déjà dans le jour hébreu suivant : mardi soir, c'est déjà mercredi (יום רביעי).
+const afterShkia = !!(sunset && now >= sunset.at);
+const effDate = afterShkia ? addDays(now, 1) : now;
+const parasha = await parashaFor(effDate);
+const hebDay = afterShkia ? d1 : d0;
 const hebDate = hebDay.heb;
+const hebDateHe = hebDateLetters(hebDay.hMonth, hebDay.hDay, hebDay.hYear, effDate.getDay());
 let shiurim = null;
 try { shiurim = await shiurimFor(hebDay.hMonth, hebDay.hDay); } catch (e) {}
+// Le חומש du jour : paracha de la semaine et montée du jour de la semaine (s'il n'y a pas de paracha cette
+// semaine, par exemple pendant une fête, on garde le texte du Hayom Yom).
+if (shiurim) { const c = chumashFor(parasha, effDate.getDay()); if (c) shiurim = { ...shiurim, chumash: c }; }
 const upcoming = [...d0.zm, ...d1.zm].sort((a, b) => a.at - b.at).filter(z => z.at > now);
 // Prochain jour Chabad : après la chkia, le jour hébreu de demain a déjà commencé.
 const today = dayNumber(sunset && now >= sunset.at ? addDays(now, 1) : now);
@@ -199,15 +256,19 @@ function chabadBadge(stack, size, nameBelow) {
   if (!nameBelow) line.addSpacer(6);
   const t = text(line, nextDay.name, size, "regular", GRAY); t.minimumScaleFactor = 0.5;
 }
-// Shiourim du jour, en hébreu, sous la paracha : une ligne chacun, juste une info (rien à toucher).
-function shiurimBlock(stack, size) {
-  if (!shiurim) return;
-  stack.addSpacer(2);
-  const box = stack.addStack(); box.layoutVertically(); box.spacing = 1;
-  [["חומש", shiurim.chumash], ["תהלים", shiurim.tehilim], ["תניא", shiurim.tanya]].forEach(([k, v]) => {
-    if (!v) return;
-    const r = box.addStack(); r.layoutHorizontally();
-    const t = r.addText(`${k}: ${v}`); t.font = Font.systemFont(size); t.textColor = GRAY; t.lineLimit = 1; t.minimumScaleFactor = 0.55;
+// Shiourim du jour, en hébreu, sous la paracha, sur toute la largeur : le texte est écrit en entier
+// (2 lignes si besoin, jamais coupé). Juste une info, rien à toucher.
+const shiurimLines = () => shiurim ? [["חומש", shiurim.chumash], ["תהלים", shiurim.tehilim], ["תניא", shiurim.tanya]]
+  .filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`) : [];
+// Nombre de lignes à l'écran : environ 0,5 × la taille de la police par lettre.
+const linesNeeded = (str, size, width) => Math.min(2, Math.ceil(str.length * size * 0.5 / width));
+function shiurimBlock(stack, size, width) {
+  const L = shiurimLines(); if (!L.length) return;
+  const box = stack.addStack(); box.layoutVertically(); box.spacing = 1; box.size = new Size(width, 0);
+  L.forEach(str => {
+    const r = box.addStack();
+    const t = r.addText(str); t.font = Font.systemFont(size); t.textColor = GRAY;
+    t.lineLimit = 2; t.minimumScaleFactor = 0.85;
     r.addSpacer();
   });
 }
@@ -244,31 +305,34 @@ if (family === "small") {
   const K = WS.width / 364, F = n => Math.round(n * K * 2) / 2;
   const W = WS.width - 2 * PAD - 12;               // marge de sécurité : rien ne touche le bord droit
   const ZS = F(14), TIME_W = Math.ceil(ZS * 3.3), RIGHT_W = Math.round(W * 0.55), LEFT_W = W - RIGHT_W - 6;
-  // Hauteur de l'en-tête : la plus grande des deux colonnes (à gauche date, paracha et shiourim,
-  // à droite la ville et les 3 zmanim), pour que rien ne rétrécisse.
-  const LEFT_H = F(13) * 1.3 + F(28) * 1.2 + (shiurim ? 3 * F(10.5) * 1.3 + 2 : 0);
-  const RIGHT_H = F(12.5) * 1.3 + 3 * ZS * 1.3 + 3 * Math.round(2 * K) + 2;
-  const HEAD = Math.ceil(Math.max(LEFT_H, RIGHT_H)), BADGE = Math.round(20 * K), GAP = 4;
+  // En-tête : 1re ligne sur toute la largeur (date, date en hébreu avec le jour, la ville à droite),
+  // puis la paracha à gauche et les 3 zmanim à droite.
+  const ROW1 = Math.ceil(F(13) * 1.35);
+  const HEAD = Math.ceil(Math.max(F(28) * 1.2, 3 * ZS * 1.3 + 2 * Math.round(2 * K) + 2)), BADGE = Math.round(20 * K), GAP = 4;
+  const SS = F(11.5);                               // shiourim
+  const SHI = shiurimLines().reduce((h, str) => h + linesNeeded(str, SS, W) * SS * 1.25 + 1, 0);
+  const r1 = w.addStack(); r1.size = new Size(W, ROW1); r1.centerAlignContent();
+  text(r1, hebDate, F(13)); r1.addSpacer(8);
+  if (hebDateHe) { const he = text(r1, hebDateHe, F(12.5), "regular", GRAY); he.minimumScaleFactor = 0.7; }
+  r1.addSpacer();
+  const pin = r1.addImage(SFSymbol.named("mappin").image); pin.imageSize = new Size(F(11), F(11)); pin.tintColor = BLUE;
+  r1.addSpacer(3); text(r1, CITY, F(12.5), "medium", BLUE);
   const top = w.addStack(); top.size = new Size(W, HEAD); top.topAlignContent();
   const left = top.addStack(); left.layoutVertically(); left.size = new Size(LEFT_W, HEAD);
-  const l1 = left.addStack(); text(l1, hebDate, F(13)); l1.addSpacer();
   const l2 = left.addStack(); text(l2, parasha || "—", F(28), "medium"); l2.addSpacer();
-  shiurimBlock(left, F(10.5));
   left.addSpacer();
   top.addSpacer(6);
   const right = top.addStack(); right.layoutVertically(); right.spacing = Math.round(2 * K); right.size = new Size(RIGHT_W, 0);
-  // En haut à droite, au-dessus des zmanim : la ville, en petit, avec une épingle.
-  const loc = right.addStack(); loc.centerAlignContent(); loc.addSpacer();
-  const pin = loc.addImage(SFSymbol.named("mappin").image); pin.imageSize = new Size(F(11), F(11)); pin.tintColor = BLUE;
-  loc.addSpacer(3); text(loc, CITY, F(12.5), "medium", BLUE);
   upcoming.slice(0, 3).forEach((z, i) => zmanRow(right, z, i === 0, false, RIGHT_W - TIME_W - 4, ZS, TIME_W));
   right.addSpacer();
-  // Ligne sous l'en-tête : le prochain jour Chabad.
+  // Sous la paracha, sur toute la largeur : les shiourim du jour.
+  if (SHI) { w.addSpacer(2); shiurimBlock(w, SS, W); }
+  // Ligne suivante : le prochain jour Chabad.
   w.addSpacer(GAP);
   const bd = w.addStack(); bd.size = new Size(W, BADGE); bd.centerAlignContent();
   chabadBadge(bd, F(11), false); bd.addSpacer();
   w.addSpacer(GAP);
-  const pageH = WS.height - 2 * PAD - HEAD - BADGE - 2 * GAP;
+  const pageH = WS.height - 2 * PAD - ROW1 - HEAD - (SHI ? SHI + 2 : 0) - BADGE - 2 * GAP;
   const row = w.addStack(); row.size = new Size(W, pageH); row.centerAlignContent();
   row.addSpacer(); addPage(row, W, pageH); row.addSpacer();
 } else {
