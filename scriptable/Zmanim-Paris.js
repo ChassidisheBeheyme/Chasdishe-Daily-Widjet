@@ -89,9 +89,12 @@ function pageOrder() {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-function pageUrlFor(date) {
+function pageNumberFor(date) {
   const i = ((dayNumber(date) - START) % PAGE_COUNT + PAGE_COUNT) % PAGE_COUNT;
-  return PAGES_URL + String(pageOrder()[i]).padStart(3, "0") + ".png";
+  return pageOrder()[i];
+}
+function pageUrlFor(date) {
+  return PAGES_URL + String(pageNumberFor(date)).padStart(3, "0") + ".png";
 }
 
 // Zmanim et date hébraïque d'un jour, depuis le flux RSS de chabad.org.
@@ -143,6 +146,24 @@ async function shiurimFor(month, day) {
   const m = (MONTH_KEYS.find(([re]) => re.test(month.toLowerCase())) || [])[1];
   if (!m) return null;
   return data[`${m} ${day}`] || (m === "Cheshvan" && day === 30 ? data["Cheshvan 29"] : null);
+}
+
+// Texte des pages de pitgamim (calendrier/pitgamim-texte.json : « 001 » → [{ l: lettre, t: texte, s: source }]).
+// Quand la page du jour a son texte, le widget l'écrit en vrai texte, à la taille qui remplit la place ;
+// sinon il montre l'image de la page, comme avant. Gardé sur l'iPhone, relu au plus une fois par semaine.
+const TEXT_URL = "https://raw.githubusercontent.com/ChassidisheBeheyme/Chasdishe-Daily-Widjet/main/calendrier/pitgamim-texte.json";
+async function pageTextFor(n) {
+  const fm = FileManager.local();
+  const path = fm.joinPath(fm.documentsDirectory(), "pitgamim-texte.json");
+  let data = null;
+  const fresh = fm.fileExists(path) && (Date.now() - fm.modificationDate(path).getTime()) < 7 * 86400000;
+  if (fresh) { try { data = JSON.parse(fm.readString(path)); } catch (e) {} }
+  if (!data) {
+    try { data = await new Request(TEXT_URL).loadJSON(); fm.writeString(path, JSON.stringify(data)); }
+    catch (e) { if (fm.fileExists(path)) { try { data = JSON.parse(fm.readString(path)); } catch (e2) {} } }
+  }
+  const items = data && data[String(n).padStart(3, "0")];
+  return Array.isArray(items) && items.length ? items : null;
 }
 
 // Paracha en hébreu (comme dans le Hayom Yom) et montée du jour : le חומש est calculé pour l'année en cours,
@@ -219,7 +240,10 @@ const nextDay = CHABAD_DAYS.map(([iso, heb, name]) => {
   return { heb, name, left: Date.UTC(y, m - 1, d) / 86400000 - today };
 }).find(e => e.left >= 0);
 const whenText = e => e.left === 0 ? "Aujourd'hui" : e.left === 1 ? "Demain" : `J-${e.left}`;
+const pageNum = pageNumberFor(now);
 const pageUrl = pageUrlFor(now);
+let pageText = null;
+try { pageText = await pageTextFor(pageNum); } catch (e) {}
 // Le titre « פרשת … » écrit en Ksav Chabad (police de Levi Chyrek, OTZAR Fonts) : une image par paracha dans
 // le dossier paracha-ksav/ (la police elle-même n'est pas publiée). Gardée sur l'iPhone après le 1er chargement.
 async function parashaKsav(name) {
@@ -282,7 +306,7 @@ const shiurimParts = () => shiurim ? [["חומש", shiurim.chumash], ["תהלי�
   .filter(([, v]) => v) : [];
 // Shiourim, alignés à droite comme l'hébreu : le nom en bleu (חומש, תהלים, תניא), puis le texte en entier à sa
 // gauche (jusqu'à 3 lignes). Le nom prend sa largeur naturelle : il n'est jamais coupé.
-const LABEL_W = size => Math.ceil(size * 2.9);      // estimation, seulement pour calculer les hauteurs
+const LABEL_W = size => Math.ceil(size * 0.62 * 5);  // largeur de la colonne des noms
 function shiurimRows(stack, size, width) {
   const L = shiurimParts(); if (!L.length) return;
   const box = stack.addStack(); box.layoutVertically(); box.spacing = 3; box.size = new Size(width, 0);
@@ -291,7 +315,9 @@ function shiurimRows(stack, size, width) {
     const t = r.addText(v); t.font = Font.systemFont(size); t.textColor = GRAY;
     t.lineLimit = 3; t.minimumScaleFactor = 0.9; t.rightAlignText();
     r.addSpacer(5);
-    const l = r.addText(k); l.font = Font.semiboldSystemFont(size); l.textColor = BLUE; l.lineLimit = 1;
+    // Le nom (חומש, תהלים, תניא) a sa propre colonne, assez large : il n'est jamais coupé.
+    const lb = r.addStack(); lb.size = new Size(Math.ceil(size * 0.62 * 5), 0); lb.addSpacer();
+    const l = lb.addText(k); l.font = Font.semiboldSystemFont(size); l.textColor = BLUE; l.lineLimit = 1;
   });
 }
 function shiurimHeight(size, width) {
@@ -372,8 +398,50 @@ if (family === "small") {
   const plans = [];
   [4, 3].forEach(nZ => [15, 14, 13.5, 13, 12.5, 12].forEach(n => plans.push(plan(nZ, S(n), S(n - 0.5)))));
   plans.push(plan(3, MIN, MIN));
-  const L = plans.find(p => p.info + GAP + pageNat <= AVAIL) || plans[plans.length - 1];
-  const pageH = Math.max(40, Math.min(pageNat || AVAIL, AVAIL - L.info - GAP));
+  // Page en texte : pour chaque mise en page de l'en-tête et chaque taille (16 à 11 points), on compte combien
+  // de pitgamim entiers tiennent. On garde le plus de pitgamim, puis la plus grande taille, puis l'en-tête le plus riche.
+  const SP = Math.round(8 * K);                      // marge intérieure de la feuille
+  const PIT_MIN = 11;                                // plus petite taille du texte des pitgamim
+  const TW = W - 2 * MAT - 2 * SP;                   // largeur du texte
+  // Nombre de lignes : on place les mots un à un (environ 0,48 × la taille par lettre, espace compris).
+  const textLines = (str, size, width) => String(str).split("\n").reduce((n, para) => {
+    let lines = 1, x = 0; const cw = size * 0.48;
+    for (const word of para.split(" ")) { const ww = (word.length + 1) * cw; if (x && x + ww > width) { lines++; x = 0; } x += ww; }
+    return n + lines;
+  }, 0);
+  const LH = 1.22;                                    // hauteur d'une ligne, en fois la taille
+  const pitH = (it, ts) => {
+    const ss = Math.max(Math.min(MIN, ts), ts - 2), lw = Math.ceil(ts * 1.4);
+    return textLines(it.t, ts, TW - lw - 4) * ts * LH + (it.s ? textLines(it.s, ss, TW) * ss * LH : 0);
+  };
+  let L = null, TXT = null, items = null;
+  if (pageText) {
+    // Les pitgamim de la page se partagent la journée : on commence par celui de l'heure, puis les suivants.
+    const n = pageText.length, start = Math.min(n - 1, Math.floor(now.getHours() * n / 24));
+    items = pageText.slice(start).concat(pageText.slice(0, start)).map((it, i) => ({ ...it, num: (start + i) % n + 1 }));
+    let best = null;
+    plans.forEach((p, pi) => {
+      const box = AVAIL - p.info - GAP - 2 * MAT - 2 * SP - 4;   // 4 points de marge de sécurité
+      for (let ts = S(16); ts >= PIT_MIN; ts -= 0.5) {
+        let h = 0, k = 0;
+        for (const it of items) {
+          const ih = pitH(it, ts) + (k ? Math.round(7 * K) : 0);
+          const foot = k + 1 < items.length ? MIN * 1.6 : 0;
+          if (h + ih + foot > box) break;
+          h += ih; k++;
+        }
+        const key = [k, ts, -pi];
+        if (!best || key[0] > best.key[0] || (key[0] === best.key[0] && (key[1] > best.key[1] || (key[1] === best.key[1] && key[2] > best.key[2]))))
+          best = { key, p, ts, k, box };
+        if (k === items.length) break;           // tout tient : inutile d'essayer plus petit pour cet en-tête
+      }
+    });
+    // Même un seul pitgam ne tient pas : en-tête le plus compact, 11 points, et la suite est sur la page.
+    if (!best.key[0]) { const p = plans[plans.length - 1]; best = { key: [0, PIT_MIN, 0], p, ts: PIT_MIN, k: 0, box: AVAIL - p.info - GAP - 2 * MAT - 2 * SP }; }
+    L = best.p; TXT = best;
+  }
+  if (!L) L = plans.find(p => p.info + GAP + pageNat <= AVAIL) || plans[plans.length - 1];
+  const pageH = TXT ? AVAIL - L.info - GAP : Math.max(40, Math.min(pageNat || AVAIL, AVAIL - L.info - GAP));
   // Ce qui reste (quelques points) est réparti entre les blocs, pas autour de la page.
   const extra = Math.max(0, Math.floor((AVAIL - L.info - GAP - pageH) / 3));
 
@@ -428,7 +496,44 @@ if (family === "small") {
     g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1);
     row.backgroundGradient = g; row.cornerRadius = R;
   }
-  row.addSpacer(); addPage(row, W - 2 * MAT, pageH - 2 * MAT, 1.25); row.addSpacer();
+  if (TXT) {
+    // La page en vrai texte, sur une feuille blanche posée sur le même fond que l'image.
+    if (!pageImg) { const g = new LinearGradient(); g.locations = [0, 1];
+      g.colors = [Color.dynamic(new Color("#E6EEF9"), new Color("#1D2633")), Color.dynamic(new Color("#EEE7FA"), new Color("#261F35"))];
+      g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1); row.backgroundGradient = g; row.cornerRadius = R; }
+    row.setPadding(MAT, MAT, MAT, MAT);
+    const sheet = row.addStack(); sheet.layoutVertically(); sheet.size = new Size(W - 2 * MAT, pageH - 2 * MAT);
+    sheet.backgroundColor = BG; sheet.cornerRadius = 5; sheet.setPadding(SP, SP, SP, SP);
+    sheet.addSpacer();
+    const ts = TXT.ts, ss = Math.max(Math.min(MIN, ts), ts - 2), lw = Math.ceil(ts * 1.4);
+    const shown = TXT.k ? items.slice(0, TXT.k) : items.slice(0, 1);
+    shown.forEach((it, i) => {
+      if (i) sheet.addSpacer(Math.round(7 * K));
+      const r = sheet.addStack(); r.topAlignContent(); r.size = new Size(TW, 0);
+      r.addSpacer();
+      const t = r.addText(it.t); t.font = Font.systemFont(ts); t.textColor = INK; t.rightAlignText();
+      t.minimumScaleFactor = 0.9;
+      // Un pitgam trop long pour la place : on écrit ce qui tient, la suite est sur la page (toucher le widget).
+      t.lineLimit = TXT.k ? 0 : Math.max(2, Math.floor((TXT.box - MIN * 1.6) / (ts * LH)));
+      r.addSpacer(4);
+      const lb = r.addStack(); lb.size = new Size(lw, 0); lb.addSpacer();
+      const l = lb.addText(it.l ? it.l + "." : ""); l.font = Font.boldSystemFont(ts); l.textColor = BLUE; l.lineLimit = 1;
+      if (it.s && TXT.k) {
+        const sr = sheet.addStack(); sr.size = new Size(TW, 0); sr.addSpacer();
+        const st = sr.addText(it.s); st.font = Font.systemFont(ss); st.textColor = GRAY; st.rightAlignText(); st.minimumScaleFactor = 0.9;
+      }
+    });
+    const rest = items.length - Math.max(1, TXT.k);
+    if (rest > 0 || !TXT.k) {
+      sheet.addSpacer(Math.round(5 * K));
+      const fr = sheet.addStack(); fr.size = new Size(TW, 0);
+      const nums = shown.map(it => it.num).join("-");
+      const ft = fr.addText(TXT.k ? `${nums} / ${items.length} · la suite plus tard dans la journée` : `${nums} / ${items.length} · la suite : toucher pour la page`);
+      ft.font = Font.mediumSystemFont(MIN); ft.textColor = BLUE; ft.lineLimit = 1; ft.minimumScaleFactor = 0.8;
+      fr.addSpacer();
+    }
+    sheet.addSpacer();
+  } else { row.addSpacer(); addPage(row, W - 2 * MAT, pageH - 2 * MAT, 1.25); row.addSpacer(); }
 } else {
   // Medium : infos à gauche, la page à droite sur toute la hauteur.
   const row = w.addStack(); row.centerAlignContent();
