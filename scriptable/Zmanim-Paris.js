@@ -77,25 +77,25 @@ const dayNumber = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const hm = d => pad(d.getHours()) + ":" + pad(d.getMinutes());
 
-// Ordre mélangé des 550 pages, propre à chaque iPhone : chaque page revient une seule fois par cycle de 550 jours.
-function pageOrder() {
+// Ordre mélangé des pages, propre à chaque iPhone : chaque page revient une seule fois par cycle.
+// Tant que toutes les pages n'ont pas leur texte, on tire seulement parmi celles qui l'ont (pool), pour que le
+// widget écrive toujours le pitgam en texte ; sans texte disponible (hors ligne au premier lancement), les 550.
+function pageOrder(pool) {
   // Graine propre à chaque iPhone : tirée au hasard au premier lancement, puis gardée dans le trousseau.
   // Chacun a donc son propre ordre de pages, toujours sans répétition.
   const KEY = "zmanim-paris-pitgam-seed";
   let seed = Keychain.contains(KEY) ? Number(Keychain.get(KEY)) : NaN;
   if (!Number.isFinite(seed)) { seed = Math.floor(Math.random() * 2147483647); Keychain.set(KEY, String(seed)); }
   const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const a = Array.from({ length: PAGE_COUNT }, (_, i) => i + 1);
+  const a = pool && pool.length ? pool.slice() : Array.from({ length: PAGE_COUNT }, (_, i) => i + 1);
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-function pageNumberFor(date) {
-  const i = ((dayNumber(date) - START) % PAGE_COUNT + PAGE_COUNT) % PAGE_COUNT;
-  return pageOrder()[i];
+function pageNumberFor(date, pool) {
+  const order = pageOrder(pool), n = order.length;
+  return order[((dayNumber(date) - START) % n + n) % n];
 }
-function pageUrlFor(date) {
-  return PAGES_URL + String(pageNumberFor(date)).padStart(3, "0") + ".png";
-}
+const pageUrlOf = n => PAGES_URL + String(n).padStart(3, "0") + ".png";
 
 // Zmanim et date hébraïque d'un jour, depuis le flux RSS de chabad.org.
 async function zmanimFor(date) {
@@ -194,7 +194,8 @@ async function pitFontCSS() {
 const FRL_W = PF ? PF.w : {};
 const PIT_WIDTH = {}; for (const [k, v] of Object.entries(FRL_W)) for (const c of k) PIT_WIDTH[c] = v;
 const charW = c => PF ? (PIT_WIDTH[c] ?? 0.5) : 0.48;
-async function pageTextFor(n) {
+// Texte de toutes les pages (gardé sur l'iPhone, relu au plus une fois par semaine).
+async function loadPitData() {
   const fm = FileManager.local();
   const path = fm.joinPath(fm.documentsDirectory(), "pitgamim-texte.json");
   let data = null;
@@ -204,9 +205,9 @@ async function pageTextFor(n) {
     try { data = await new Request(TEXT_URL).loadJSON(); fm.writeString(path, JSON.stringify(data)); }
     catch (e) { if (fm.fileExists(path)) { try { data = JSON.parse(fm.readString(path)); } catch (e2) {} } }
   }
-  const items = data && data[String(n).padStart(3, "0")];
-  return Array.isArray(items) && items.length ? items : null;
+  return data;
 }
+const pageTextOf = (data, n) => { const items = data && data[String(n).padStart(3, "0")]; return Array.isArray(items) && items.length ? items : null; };
 
 // Paracha en hébreu (comme dans le Hayom Yom) et montée du jour : le חומש est calculé pour l'année en cours,
 // parce que les PDF du Hayom Yom suivent le calendrier d'une ancienne année (tav-shin-gimel).
@@ -282,10 +283,12 @@ const nextDay = CHABAD_DAYS.map(([iso, heb, name]) => {
   return { heb, name, left: Date.UTC(y, m - 1, d) / 86400000 - today };
 }).find(e => e.left >= 0);
 const whenText = e => e.left === 0 ? "Aujourd'hui" : e.left === 1 ? "Demain" : `J-${e.left}`;
-const pageNum = pageNumberFor(now);
-const pageUrl = pageUrlFor(now);
-let pageText = null;
-try { pageText = await pageTextFor(pageNum); } catch (e) {}
+let PIT_DATA = null;
+try { PIT_DATA = await loadPitData(); } catch (e) {}
+const TEXT_POOL = PIT_DATA ? Object.keys(PIT_DATA).filter(k => pageTextOf(PIT_DATA, k)).map(Number).sort((a, b) => a - b) : null;
+const pageNum = pageNumberFor(now, TEXT_POOL);
+const pageUrl = pageUrlOf(pageNum);
+const pageText = pageTextOf(PIT_DATA, pageNum);
 // Partie affichée : celle que l'on a touchée (gardée 6 heures, pour la même page), sinon celle de l'heure.
 const PART_KEY = "zmanim-paris-part";
 const params = (typeof args !== "undefined" && args.queryParameters) || {};
@@ -347,7 +350,7 @@ tr.addEventListener('scroll',()=>requestAnimationFrame(upd));
 dots.forEach(d=>d.onclick=()=>sl[d.dataset.i-1].scrollIntoView({behavior:'smooth',inline:'center'}));
 sl[${sel - 1}].scrollIntoView({inline:'center'});upd();
 </script></body></html>`;
-  const wv = new WebView(); await wv.loadHTML(html); await wv.present(true);
+  const wv = new WebView(); await wv.loadHTML(html); await wv.present(false);
   Script.complete();
   return;
 }
@@ -797,7 +800,7 @@ if (family === "small") {
     row.addSpacer(Math.round(8 * K));
     // Les boutons : un rond par partie (א en haut, puis à gauche s'il y a 2 colonnes). Celui affiché est plein, en bleu.
     const cols = TXT.cols, rows = Math.ceil(NB / cols), H = pageH - 2 * PP;
-    const bh = Math.max(BMIN, Math.min(BW, Math.floor((H - (rows - 1) * BG_) / rows)));
+    const bh = Math.max(16, Math.min(BW, Math.floor((H - (rows - 1) * BG_) / rows)));   // toujours dans la place
     const strip = row.addStack(); strip.size = new Size(cols * BW + (cols - 1) * BG_, H); strip.topAlignContent();
     for (let c = cols - 1; c >= 0; c--) {            // colonne de droite d'abord (on lit de droite à gauche)
       const col = strip.addStack(); col.layoutVertically(); col.size = new Size(BW, H);
@@ -828,8 +831,9 @@ if (family === "small") {
   addPage(row, 150, WS.height - 2 * PAD);
 }
 
-// Toucher le widget ouvre la page du jour, seule, en grand (on peut zoomer).
-w.url = pageUrl;
+// Toucher le widget : si la page a son texte, il s'ouvre en texte (carte qu'on fait glisser) ; sinon l'image de
+// la page, seule, en grand (on peut zoomer).
+w.url = pageText ? partUrl(ACTIVE) : pageUrl;
 // Nouvelle mise à jour au prochain zman (ou dans 1 h au plus).
 w.refreshAfterDate = upcoming[0] ? new Date(Math.min(upcoming[0].at.getTime() + 60000, now.getTime() + 3600000)) : new Date(now.getTime() + 3600000);
 

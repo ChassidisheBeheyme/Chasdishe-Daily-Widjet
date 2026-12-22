@@ -59,7 +59,7 @@ globalThis.Script = { setWidget(w) { globalThis.__W = w }, complete() {}, name: 
 globalThis.args = { queryParameters: opt.open ? { page: String(opt.page), part: String(opt.open) } : {} };
 globalThis.config = { widgetFamily: opt.family || 'large', runsInWidget: !opt.open };
 let src = fs.readFileSync(REPO + '/scriptable/Zmanim-Paris.js', 'utf8');
-src = src.replace('const pageNum = pageNumberFor(now);', `const pageNum = ${opt.page || 0} || pageNumberFor(now);`);
+src = src.replace('const pageNum = pageNumberFor(now, TEXT_POOL);', `const pageNum = ${opt.page || 0} || pageNumberFor(now, TEXT_POOL);`);
 await (new Function('return (async()=>{' + src + '})()'))();
 const ser = n => { if (!n || typeof n !== 'object') return n; const o = {}; for (const k of Object.keys(n)) { const v = n[k]; if (typeof v === 'function') continue;
   o[k] = k === 'kids' ? v.map(ser) : (v && v.constructor && v.constructor.name === 'Node') ? ser(v) : v } return o };
