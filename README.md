@@ -17,7 +17,7 @@ Ce dépôt contient les images des pitgamim. Le widget lit chaque jour la page d
   - en haut à gauche, la date hébraïque (par exemple « 11 Tevet 5787 ») et la ville ;
   - la paracha de la semaine en gros, du dimanche au samedi (par exemple « Vayechi ») ;
   - les deux prochains zmanim (Ḥatsot, Minḥa Guedola, Chkia…), qui changent au fil de la journée ;
-  - le prochain jour Chabad et le compte à rebours (par exemple « Dans 7 j  Yahrzeit of the Alter Rebbe ») ;
+  - en haut à gauche, le prochain jour Chabad avec son compte à rebours : une pastille bleue « J-10 · 24 Tevet », puis le nom du jour ;
   - la page de pitgamim du jour : à droite en taille Medium, en grand sous l'en-tête en taille Large.
 - **Toucher la page** l'ouvre en grand, seule, pour la lire et zoomer.
 - **Une page par jour, au hasard :** 550 pages, sans répétition pendant environ un an et demi.
