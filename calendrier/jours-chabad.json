@@ -6,7 +6,8 @@
   "title": "Seforim: the final appeal is dismissed",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "19 Tevet"
+  "date_latin": "19 Tevet",
+  "titre_fr": "Affaire des livres : l'appel final est rejeté"
  },
  {
   "date": "2027-01-03",
@@ -15,7 +16,8 @@
   "title": "Yahrzeit of the Alter Rebbe",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "24 Tevet"
+  "date_latin": "24 Tevet",
+  "titre_fr": "Hilloula de l'Admour Hazaken"
  },
  {
   "date": "2027-01-07",
@@ -24,7 +26,8 @@
   "title": "Birthday of Rebbetzin Chana",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "28 Tevet"
+  "date_latin": "28 Tevet",
+  "titre_fr": "Anniversaire de la Rabbanit 'Hanna"
  },
  {
   "date": "2027-01-08",
@@ -33,7 +36,8 @@
   "title": "Conclusion of the current 3-perakim Rambam cycle",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "29 Tevet"
+  "date_latin": "29 Tevet",
+  "titre_fr": "Fin du cycle du Rambam (3 chapitres par jour)"
  },
  {
   "date": "2027-01-18",
@@ -42,7 +46,8 @@
   "title": "Yahrzeit of the Frierdiker Rebbe & the Rebbe's leadership",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "10 Shevat"
+  "date_latin": "10 Shevat",
+  "titre_fr": "Hilloula du Rabbi précédent et début de la direction du Rabbi"
  },
  {
   "date": "2027-01-30",
@@ -51,7 +56,8 @@
   "title": "Yahrzeit of Rebbetzin Chaya Mushka",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "22 Shevat"
+  "date_latin": "22 Shevat",
+  "titre_fr": "Hilloula de la Rabbanit 'Haya Mouchka"
  },
  {
   "date": "2027-01-31",
@@ -60,7 +66,8 @@
   "title": "Conference of Shluchos, around Chof Beis Shevat",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "23 Shevat"
+  "date_latin": "23 Shevat",
+  "titre_fr": "Congrès des Chlou'hot, autour du 22 Chevat"
  },
  {
   "date": "2027-04-03",
@@ -69,7 +76,8 @@
   "title": "Birthday of Rebbetzin Chaya Mushka",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "25 Adar"
+  "date_latin": "25 Adar",
+  "titre_fr": "Anniversaire de la Rabbanit 'Haya Mouchka"
  },
  {
   "date": "2027-04-09",
@@ -78,7 +86,8 @@
   "title": "Yahrzeit of the Rebbe Rashab",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "2 Nissan"
+  "date_latin": "2 Nissan",
+  "titre_fr": "Hilloula du Rabbi Rachab"
  },
  {
   "date": "2027-04-18",
@@ -87,7 +96,8 @@
   "title": "Birthday of the Rebbe",
   "cat": "Dor Hashvii",
   "key": true,
-  "date_latin": "11 Nissan"
+  "date_latin": "11 Nissan",
+  "titre_fr": "Anniversaire du Rabbi"
  },
  {
   "date": "2027-04-20",
@@ -96,7 +106,8 @@
   "title": "Yahrzeit of the Tzemach Tzedek",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "13 Nissan"
+  "date_latin": "13 Nissan",
+  "titre_fr": "Hilloula du Tséma'h Tsédek"
  },
  {
   "date": "2027-04-25",
@@ -105,7 +116,8 @@
   "title": "Bris of the Rebbe & Reb Leivik's birthday",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "18 Nissan"
+  "date_latin": "18 Nissan",
+  "titre_fr": "Brit mila du Rabbi et anniversaire de Rabbi Lévi Its'hak"
  },
  {
   "date": "2027-05-09",
@@ -114,7 +126,8 @@
   "title": "Birthday of the Rebbe Maharash — Lechatchila Ariber",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "2 Iyar"
+  "date_latin": "2 Iyar",
+  "titre_fr": "Anniversaire du Rabbi Maharach — « Lekhat'hila Ariber »"
  },
  {
   "date": "2027-05-20",
@@ -123,7 +136,8 @@
   "title": "Yahrzeit of Reb Yisroel Aryeh Leib",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "13 Iyar"
+  "date_latin": "13 Iyar",
+  "titre_fr": "Hilloula de Rabbi Israël Arié Leib"
  },
  {
   "date": "2027-05-25",
@@ -132,7 +146,8 @@
   "title": "\"People waited all year long for Lag B'omer\" —Hayom Yom",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "18 Iyar"
+  "date_latin": "18 Iyar",
+  "titre_fr": "« On attendait Lag Baomer toute l'année » — Hayom Yom"
  },
  {
   "date": "2027-07-03",
@@ -141,7 +156,8 @@
   "title": "The Rebbe & Rebbetzin's arrival in the US",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "28 Sivan"
+  "date_latin": "28 Sivan",
+  "titre_fr": "Arrivée du Rabbi et de la Rabbanit aux États-Unis"
  },
  {
   "date": "2027-07-08",
@@ -150,7 +166,8 @@
   "title": "Chag Hageula of the Frierdiker Rebbe & Gimmel Tammuz",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "3 Tamuz"
+  "date_latin": "3 Tamuz",
+  "titre_fr": "Libération du Rabbi précédent et Guimel Tamouz"
  },
  {
   "date": "2027-07-17",
@@ -159,7 +176,8 @@
   "title": "Liberation & birthday of the Frierdiker Rebbe",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "12 Tamuz"
+  "date_latin": "12 Tamuz",
+  "titre_fr": "Libération et anniversaire du Rabbi précédent"
  },
  {
   "date": "2027-07-18",
@@ -168,7 +186,8 @@
   "title": "Conclusion of the liberation",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "13 Tamuz"
+  "date_latin": "13 Tamuz",
+  "titre_fr": "Fin de la libération"
  },
  {
   "date": "2027-08-23",
@@ -177,7 +196,8 @@
   "title": "Yahrzeit of Reb Levi Yitzchak & Siyum of the 9th Children's Sefer Torah!",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "20 Av"
+  "date_latin": "20 Av",
+  "titre_fr": "Hilloula de Rabbi Lévi Its'hak et fin du 9e Séfer Torah des enfants"
  },
  {
   "date": "2027-09-13",
@@ -186,7 +206,8 @@
   "title": "Wedding anniversary of the Rebbe Rashab",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "11 Elul"
+  "date_latin": "11 Elul",
+  "titre_fr": "Anniversaire de mariage du Rabbi Rachab"
  },
  {
   "date": "2027-09-15",
@@ -195,7 +216,8 @@
   "title": "Wedding anniversary of the Frierdiker Rebbe",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "13 Elul"
+  "date_latin": "13 Elul",
+  "titre_fr": "Anniversaire de mariage du Rabbi précédent"
  },
  {
   "date": "2027-09-17",
@@ -204,7 +226,8 @@
   "title": "Birthday of Yeshivas Tomchei Temimim Lubavitch",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "15 Elul"
+  "date_latin": "15 Elul",
+  "titre_fr": "Anniversaire de la yéchiva Tom'hei Temimim de Loubavitch"
  },
  {
   "date": "2027-09-20",
@@ -213,7 +236,8 @@
   "title": "Birthday of the Baal Shem Tov & the Alter Rebbe",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "18 Elul"
+  "date_latin": "18 Elul",
+  "titre_fr": "Anniversaire du Baal Chem Tov et de l'Admour Hazaken"
  },
  {
   "date": "2027-10-01",
@@ -222,7 +246,8 @@
   "title": "Birthday of the Tzemach Tzedek",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "29 Elul"
+  "date_latin": "29 Elul",
+  "titre_fr": "Anniversaire du Tséma'h Tsédek"
  },
  {
   "date": "2027-10-07",
@@ -231,7 +256,8 @@
   "title": "Yahrzeit of Rebbetzin Chana",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "6 Tishrei"
+  "date_latin": "6 Tishrei",
+  "titre_fr": "Hilloula de la Rabbanit 'Hanna"
  },
  {
   "date": "2027-10-14",
@@ -240,7 +266,8 @@
   "title": "Yahrzeit of the Rebbe Maharash",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "13 Tishrei"
+  "date_latin": "13 Tishrei",
+  "titre_fr": "Hilloula du Rabbi Maharach"
  },
  {
   "date": "2027-11-20",
@@ -249,7 +276,8 @@
   "title": "Birthday of the Rebbe Rashab",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "20 Cheshvan"
+  "date_latin": "20 Cheshvan",
+  "titre_fr": "Anniversaire du Rabbi Rachab"
  },
  {
   "date": "2027-11-25",
@@ -258,7 +286,8 @@
   "title": "Seforim: the appeal is overruled",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "25 Cheshvan"
+  "date_latin": "25 Cheshvan",
+  "titre_fr": "Affaire des livres : l'appel est rejeté"
  },
  {
   "date": "2027-11-28",
@@ -267,7 +296,8 @@
   "title": "Around Shabbos Mevorchim Kislev",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "28 Cheshvan"
+  "date_latin": "28 Cheshvan",
+  "titre_fr": "Congrès mondial des Chlou'him, autour du Chabbat Mevar'him Kislev"
  },
  {
   "date": "2027-12-01",
@@ -276,7 +306,8 @@
   "title": "Day the Rebbe went home after the heart attack",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "1 Kislev"
+  "date_latin": "1 Kislev",
+  "titre_fr": "Le Rabbi rentre chez lui après sa crise cardiaque"
  },
  {
   "date": "2027-12-02",
@@ -285,7 +316,8 @@
   "title": "Seforim: the seforim return to 770",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "2 Kislev"
+  "date_latin": "2 Kislev",
+  "titre_fr": "Affaire des livres : les livres reviennent au 770"
  },
  {
   "date": "2027-12-09",
@@ -294,7 +326,8 @@
   "title": "Birthday & yahrzeit of the Mitteler Rebbe",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "9 Kislev"
+  "date_latin": "9 Kislev",
+  "titre_fr": "Anniversaire et hilloula de l'Admour Haemtsahi"
  },
  {
   "date": "2027-12-10",
@@ -303,7 +336,8 @@
   "title": "Liberation of the Mitteler Rebbe",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "10 Kislev"
+  "date_latin": "10 Kislev",
+  "titre_fr": "Libération de l'Admour Haemtsahi"
  },
  {
   "date": "2027-12-12",
@@ -312,7 +346,8 @@
   "title": "Special Reshima about the Rebbe being the \"light\" in the Frierdiker Rebbe's home",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "12 Kislev"
+  "date_latin": "12 Kislev",
+  "titre_fr": "Rechima spéciale : le Rabbi, « la lumière » de la maison du Rabbi précédent"
  },
  {
   "date": "2027-12-13",
@@ -321,7 +356,8 @@
   "title": "Seforim: the Rebbe is exempted from testifying",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "13 Kislev"
+  "date_latin": "13 Kislev",
+  "titre_fr": "Affaire des livres : le Rabbi est dispensé de témoigner"
  },
  {
   "date": "2027-12-14",
@@ -330,7 +366,8 @@
   "title": "Wedding anniversary of the Rebbe & Rebbetzin",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "14 Kislev"
+  "date_latin": "14 Kislev",
+  "titre_fr": "Anniversaire de mariage du Rabbi et de la Rabbanit"
  },
  {
   "date": "2027-12-19",
@@ -339,7 +376,8 @@
   "title": "Rosh Hashana of Chassidus",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "19 Kislev"
+  "date_latin": "19 Kislev",
+  "titre_fr": "Roch Hachana de la 'Hassidout"
  },
  {
   "date": "2027-12-20",
@@ -348,7 +386,8 @@
   "title": "Second day of the Geulah",
   "cat": "Chabad",
   "key": false,
-  "date_latin": "20 Kislev"
+  "date_latin": "20 Kislev",
+  "titre_fr": "Deuxième jour de la Délivrance"
  },
  {
   "date": "2028-01-04",
@@ -357,7 +396,8 @@
   "title": "Didan Notzach - 40 Years",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "5 Tevet"
+  "date_latin": "5 Tevet",
+  "titre_fr": "Didan Notsa'h — 40 ans"
  },
  {
   "date": "2029-09-10",
@@ -366,6 +406,7 @@
   "title": "The next Hakhel year — begins Rosh Hashana",
   "cat": "Dor Hashvii",
   "key": false,
-  "date_latin": "1 Tishrei"
+  "date_latin": "1 Tishrei",
+  "titre_fr": "Prochaine année Hakhel — commence à Roch Hachana"
  }
 ]
