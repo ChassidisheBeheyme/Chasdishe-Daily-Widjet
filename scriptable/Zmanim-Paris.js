@@ -160,7 +160,9 @@ function chabadBadge(stack, size, nameBelow) {
   if (!nextDay) return;
   const box = stack.addStack(); box.layoutVertically(); box.spacing = 2;
   const r = box.addStack(); r.centerAlignContent();
-  const pill = r.addStack(); pill.backgroundColor = BLUE; pill.cornerRadius = 6; pill.setPadding(2, 6, 2, 6);
+  const pill = r.addStack(); pill.cornerRadius = 7; pill.setPadding(3, 8, 3, 8);
+  const g = new LinearGradient(); g.colors = [new Color("#2F6DB0"), new Color("#6A4FD1")]; g.locations = [0, 1];
+  g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1); pill.backgroundGradient = g;
   text(pill, `${whenText(nextDay)} · ${nextDay.heb}`, size, "semibold", Color.white());
   const line = nameBelow ? box.addStack() : r;
   if (!nameBelow) line.addSpacer(6);
@@ -193,10 +195,10 @@ if (family === "small") {
   upcoming.slice(0, 2).forEach((z, i) => zmanRow(col, z, i === 0, true, 70, 13));
 } else if (family === "large" || family === "extraLarge") {
   // En-tête compact sur 2 lignes, puis la page aussi grande que possible.
-  const HEAD = nextDay ? 72 : 50;
+  const HEAD = nextDay ? 86 : 50;
   const top = w.addStack(); top.size = new Size(WS.width - 2 * PAD - 4, HEAD); top.topAlignContent();
   const left = top.addStack(); left.layoutVertically();
-  chabadBadge(left, 12, false); left.addSpacer(4);
+  chabadBadge(left, 12, true); left.addSpacer(4);
   const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, 13); l1.addSpacer(8); text(l1, CITY, 13, "regular", BLUE);
   text(left, parasha || "—", 28, "medium");
   top.addSpacer();
