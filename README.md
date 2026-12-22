@@ -37,6 +37,17 @@ Le pitgam est écrit en entier quand il tient en 11,5 points ou plus ; sinon le 
 
 En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 zmanim à gauche ; à droite, une partie du pitgam en texte (celle de l'heure), en entier quand elle tient en 10 points ou plus. 
 
+## Changer de lieu (📍 ma position)
+
+Les zmanim viennent de chabad.org, pour Paris par défaut. Pour avoir ceux de l'endroit où tu es :
+
+1. **Touche « 📍 Paris »** en haut du widget, ou lance le script « Zmanim Paris » dans l'app Scriptable : un menu s'ouvre.
+2. **Choisis « 📍 Utiliser ma position ».** La première fois, l'iPhone demande « Autoriser Scriptable à utiliser votre position ? » : réponds « Lorsque l'app est active ».
+3. Le script prend ta latitude, ta longitude, le nom de ta ville et ton fuseau horaire, les envoie à chabad.org (comme « Use Coordinates » sur le site), vérifie que chabad.org renvoie bien des horaires, puis **garde ce lieu en mémoire**.
+4. Le widget affiche alors les zmanim de chabad.org pour ce lieu, avec le nom de ta ville à la place de « Paris ». Le lieu ne change plus tout seul : pour en changer, refais « Utiliser ma position ». **« Revenir à Paris »** remet Paris.
+
+L'adresse utilisée est celle du flux de chabad.org, avec les coordonnées : `zmanim.xml?locationId=394&locationType=3&coords=LAT%2CLNG&tzname=Europe%2FParis&n=NOM&tdate=…`.
+
 ## Le pitgam du jour en texte
 
 Les 550 pages du livre « פתגמים » sont en texte (`calendrier/pitgamim-texte.json`). Le widget écrit le pitgam en vrai texte (l'image de la page reste dans `hebreu/`, pour le lien « Voir la page du livre ») :

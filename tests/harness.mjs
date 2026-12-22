@@ -54,7 +54,8 @@ const FMX = () => ({ joinPath: (a, b) => a + '/' + b, documentsDirectory: () => 
 globalThis.FileManager = { local: FMX, iCloud: FMX };
 const KC = { 'zmanim-paris-pitgam-seed': '12345' };
 if (opt.part) KC['zmanim-paris-part'] = JSON.stringify({ page: opt.page, part: opt.part, at: NOW.getTime() });
-globalThis.Keychain = { contains: k => k in KC, get: k => KC[k], set: (k, v) => { KC[k] = v } };
+globalThis.Keychain = { contains: k => k in KC, get: k => KC[k], set: (k, v) => { KC[k] = v }, remove: k => { delete KC[k] } };
+if (opt.keychain) Object.assign(KC, opt.keychain);   // ex. un lieu enregistré
 let HTML = null;
 globalThis.WebView = class { async loadHTML(h) { HTML = h } async present() {} };
 globalThis.Script = { setWidget(w) { globalThis.__W = w }, complete() {}, name: () => 'Zmanim Paris' };

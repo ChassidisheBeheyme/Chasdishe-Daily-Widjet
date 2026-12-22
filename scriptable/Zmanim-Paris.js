@@ -1,11 +1,65 @@
 // Zmanim Paris — widget pour l'app Scriptable (iPhone), lançable aussi depuis Raccourcis.
-// Affiche : date hébraïque, paracha de la semaine, Paris, les prochains zmanim (chabad.org, liste par défaut)
+// Affiche : date hébraïque, paracha de la semaine, le lieu (Paris, ou ta position : touche « 📍 »), les prochains zmanim (chabad.org)
 // le prochain jour Chabad (berel.me/ourdays, « All Chabad days ») et la page de pitgamim du jour
 // (au hasard parmi 550, sans répétition). Toucher la page l'ouvre en grand.
 
 // ---------- Réglages ----------
-const CITY = "Paris";
-const LOCATION_ID = 394;                 // Paris sur chabad.org
+// Lieu des zmanim : Paris par défaut (ville n° 394 de chabad.org), ou la position enregistrée avec le bouton
+// « 📍 Utiliser ma position » (lancer le script dans l'app Scriptable pour ouvrir le menu).
+const LIEU_KEY = "zmanim-lieu";
+const PARIS = { type: 1, id: 394, name: "Paris" };
+let LIEU = PARIS;
+try { if (Keychain.contains(LIEU_KEY)) LIEU = { ...PARIS, ...JSON.parse(Keychain.get(LIEU_KEY)) }; } catch (e) {}
+// Adresse du flux des zmanim de chabad.org pour un lieu : une ville (type 1), ou des coordonnées (type 3,
+// comme « Use Coordinates » sur le site : latitude, longitude, fuseau horaire et nom).
+const zmanimURL = (lieu, date) => {
+  const d = `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
+  if (lieu.type === 3) return `https://www.chabad.org/tools/rss/zmanim.xml?locationId=394&locationType=3&coords=${lieu.lat.toFixed(4)}%2C${lieu.lng.toFixed(4)}&tzname=${encodeURIComponent(lieu.tz)}&n=${encodeURIComponent(lieu.name)}&tdate=${d}`;
+  return `https://www.chabad.org/tools/rss/zmanim.xml?locationId=${lieu.id}&locationType=${lieu.type}&tdate=${d}`;
+};
+// Menu dans l'app Scriptable (pas dans le widget, ni quand on ouvre un pitgam) : changer de lieu.
+const inApp = !config.runsInWidget && !((typeof args !== "undefined" && args.queryParameters) || {}).page;
+let QUIT = false;
+if (inApp) await lieuMenu();
+const CITY = LIEU.name;
+async function lieuMenu() {
+  const a = new Alert();
+  a.title = `Zmanim — ${LIEU.name}`;
+  a.message = LIEU.type === 3 ? `Horaires de chabad.org pour ta position enregistrée (${LIEU.lat.toFixed(4)}, ${LIEU.lng.toFixed(4)}).` : "Horaires de chabad.org pour Paris.";
+  a.addAction("📍 Utiliser ma position");
+  if (LIEU.type !== 1 || LIEU.id !== 394) a.addAction("Revenir à Paris");
+  a.addAction("Voir le widget");
+  a.addCancelAction("Fermer");
+  const custom = LIEU.type !== 1 || LIEU.id !== 394;
+  const r = await a.presentSheet();
+  if (r === -1) { QUIT = true; return; }                     // « Fermer »
+  if (custom && r === 1) { Keychain.remove(LIEU_KEY); LIEU = PARIS; return; }   // « Revenir à Paris »
+  if (r === 0) {
+    try {
+      Location.setAccuracyToHundredMeters();
+      const pos = await Location.current();
+      let name = "Ma position", tz = "";
+      try {
+        const g = (await Location.reverseGeocode(pos.latitude, pos.longitude, "fr"))[0] || {};
+        name = g.locality || g.subAdministrativeArea || g.administrativeArea || g.name || name;
+        tz = g.timeZone && (g.timeZone.identifier || g.timeZone) || "";
+      } catch (e) {}
+      if (typeof tz !== "string" || !/^[A-Za-z_]+\/[A-Za-z_\/-]+$/.test(tz)) tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris";
+      const lieu = { type: 3, lat: pos.latitude, lng: pos.longitude, tz, name };
+      // On vérifie auprès de chabad.org avant d'enregistrer.
+      const xml = await new Request(zmanimURL(lieu, new Date())).loadString();
+      if (!/Custom:/.test(xml) || !/<item>/.test(xml)) throw new Error("chabad.org n'a pas renvoyé d'horaires pour ce lieu.");
+      Keychain.set(LIEU_KEY, JSON.stringify(lieu)); LIEU = lieu;
+      const ok = new Alert(); ok.title = `📍 ${name}`;
+      ok.message = `Lieu enregistré : les horaires viennent maintenant de chabad.org pour ${name} (fuseau ${tz}).`;
+      ok.addAction("OK"); await ok.present();
+    } catch (e) {
+      const ko = new Alert(); ko.title = "Position non trouvée";
+      ko.message = `${e.message || e}\n\nVérifie que Scriptable a accès à ta position (Réglages › Scriptable › Position) et à Internet. Le lieu reste ${LIEU.name}.`;
+      ko.addAction("OK"); await ko.present();
+    }
+  }
+}
 const PAGE_COUNT = 550;
 const PAGES_URL = "https://cdn.jsdelivr.net/gh/ChassidisheBeheyme/Chasdishe-Daily-Widjet@9e621e0b9164e56456228e3600b3084fa1c5b42a/hebreu/";  // pages recadrées au plus près du texte
 const START = Date.UTC(2026, 11, 21) / 86400000;   // 21 décembre 2026
@@ -99,7 +153,7 @@ const pageUrlOf = n => PAGES_URL + String(n).padStart(3, "0") + ".png";
 
 // Zmanim et date hébraïque d'un jour, depuis le flux RSS de chabad.org.
 async function zmanimFor(date) {
-  const url = `https://www.chabad.org/tools/rss/zmanim.xml?locationId=${LOCATION_ID}&locationType=1&tdate=${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
+  const url = zmanimURL(LIEU, date);
   const xml = await new Request(url).loadString();
   const zm = [];
   const re = /<title>([^<]+?) - (\d{1,2}):(\d{2}) (AM|PM) -- /g;
@@ -303,6 +357,8 @@ if (pageText) {
   } catch (e) {}
 }
 const partUrl = i => `scriptable:///run/${encodeURIComponent(Script.name())}?page=${pageNum}&part=${i}`;
+// Toucher « 📍 Paris » sur le widget ouvre le menu du lieu (« Utiliser ma position »).
+const LIEU_URL = `scriptable:///run/${encodeURIComponent(Script.name())}?lieu=1`;
 // Ouvert en touchant un bouton ou le pitgam : on montre tous les pitgamim de la page, en grand, celui choisi en premier.
 if (params.part && pageText && !config.runsInWidget) {
   const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -688,8 +744,9 @@ if (family === "small") {
   const lt = text(r1, hebDate, F(13), "medium"); lt.minimumScaleFactor = 0.85; r1.addSpacer(8);
   if (heTxt && heS >= 9) { const he = text(r1, heTxt, heS, "regular", GRAY); he.minimumScaleFactor = 0.9; }
   r1.addSpacer();
-  const pin = r1.addImage(SFSymbol.named("mappin.circle.fill").image); pin.imageSize = new Size(F(12), F(12)); pin.tintColor = BLUE;
-  r1.addSpacer(3); text(r1, CITY, S(12.5), "semibold", BLUE);
+  const cityBox = r1.addStack(); cityBox.centerAlignContent(); cityBox.url = LIEU_URL;   // le bouton du lieu
+  const pin = cityBox.addImage(SFSymbol.named("mappin.circle.fill").image); pin.imageSize = new Size(F(12), F(12)); pin.tintColor = BLUE;
+  cityBox.addSpacer(3); text(cityBox, CITY, S(12.5), "semibold", BLUE);
   w.addSpacer(GAP + extra);
   // 2e ligne : la paracha à gauche, les zmanim en gros à droite.
   const top = w.addStack(); top.size = new Size(W, L.block); top.centerAlignContent();
@@ -845,9 +902,16 @@ if (family === "small") {
     const plt = text(pill, `${whenText(nextDay)} · ${nextDay.heb}`, 11, "semibold", Color.white()); plt.minimumScaleFactor = 0.7;
     pr.addSpacer(); left.addSpacer(5);
   }
-  const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, LW ? MS(13) : 15); l1.addSpacer(LW ? 5 : 10); text(l1, CITY, LW ? MS(13) : 15, "regular", BLUE);
-  if (LW) { l1.size = new Size(LW, 0); l1.addSpacer(); }
-  const pr2 = left.addStack(); if (LW) pr2.size = new Size(LW, 0); text(pr2, parasha || "—", LW ? MS(26) : 30, "medium"); if (LW) pr2.addSpacer();
+  const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, LW ? MS(13) : 15); l1.addSpacer(LW ? 5 : 10);
+  // Le lieu (bouton) : à côté de la date, ou sur sa propre ligne quand le pitgam prend la moitié droite.
+  const cityRow = LW ? left.addStack() : l1;
+  const cityBox = cityRow.addStack(); cityBox.centerAlignContent(); cityBox.url = LIEU_URL;
+  if (LW) { const pin = cityBox.addImage(SFSymbol.named("mappin.circle.fill").image); pin.imageSize = new Size(MS(11), MS(11)); pin.tintColor = BLUE; cityBox.addSpacer(3); }
+  const longCity = LW && sysW(CITY, MS(12.5)) > LW - MS(11) - 3;      // nom très long : sur 2 lignes, coupé aux traits d'union
+  const ct = text(cityBox, longCity ? CITY.replace(/-/g, "-\u200B") : CITY, LW ? MS(12.5) : 15, "regular", BLUE); ct.minimumScaleFactor = 0.6;
+  if (longCity) ct.lineLimit = 2;
+  if (LW) { l1.size = new Size(LW, 0); l1.addSpacer(); cityRow.size = new Size(LW, 0); cityBox.size = new Size(LW, 0); cityBox.addSpacer(); }
+  const pr2 = left.addStack(); if (LW) pr2.size = new Size(LW, 0); text(pr2, parasha || "—", LW ? MS(22) : 30, "medium"); if (LW) pr2.addSpacer();
   left.addSpacer();
   upcoming.slice(0, 2).forEach((z, i) => LW ? zmanRow(left, z, i === 0, true, LW - Math.ceil(MS(14) * 3.3) - 4, MS(14), Math.ceil(MS(14) * 3.3)) : zmanRow(left, z, i === 0, false, 128));
   row.addSpacer(8);
@@ -889,6 +953,7 @@ w.url = pageText ? partUrl(ACTIVE) : pageUrl;
 w.refreshAfterDate = upcoming[0] ? new Date(Math.min(upcoming[0].at.getTime() + 60000, now.getTime() + 3600000)) : new Date(now.getTime() + 3600000);
 
 if (config.runsInWidget) Script.setWidget(w);
+else if (QUIT) {}
 else if (family === "medium") await w.presentMedium();
 else await w.presentLarge();
 Script.complete();
