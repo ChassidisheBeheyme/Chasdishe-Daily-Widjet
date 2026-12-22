@@ -220,6 +220,20 @@ const nextDay = CHABAD_DAYS.map(([iso, heb, name]) => {
 }).find(e => e.left >= 0);
 const whenText = e => e.left === 0 ? "Aujourd'hui" : e.left === 1 ? "Demain" : `J-${e.left}`;
 const pageUrl = pageUrlFor(now);
+// Le titre « פרשת … » écrit en Ksav Chabad (police de Levi Chyrek, OTZAR Fonts) : une image par paracha dans
+// le dossier paracha-ksav/ (la police elle-même n'est pas publiée). Gardée sur l'iPhone après le 1er chargement.
+async function parashaKsav(name) {
+  if (!name) return null;
+  const slug = name.replace(/[’‘`]/g, "'").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const fm = FileManager.local(), path = fm.joinPath(fm.documentsDirectory(), `zmanim-ksav-${slug}.png`);
+  try { if (fm.fileExists(path)) return fm.readImage(path); } catch (e) {}
+  try {
+    const img = await new Request(`https://raw.githubusercontent.com/ChassidisheBeheyme/Chasdishe-Daily-Widjet/main/paracha-ksav/${slug}.png`).loadImage();
+    try { fm.writeImage(path, img); } catch (e) {}
+    return img;
+  } catch (e) { return null; }
+}
+const ksavImg = await parashaKsav(parasha);
 let pageImg = null;
 try { pageImg = await new Request(pageUrl).loadImage(); } catch (e) {}
 
@@ -345,9 +359,9 @@ if (family === "small") {
   const plan = (nZ, ss, bs) => {
     const zH = nZ * ZROW + (nZ - 1) * ZSP;
     const HE = S(15);
-    const leftMin = F(28) * 1.2 + (pHe ? HE * 1.3 : 0);
-    const PS = Math.max(F(28), Math.min(F(36), Math.floor((zH - (pHe ? HE * 1.3 : 0)) / 1.2)));
-    const block = Math.ceil(Math.max(zH, PS * 1.2 + (pHe ? HE * 1.3 : 0), leftMin)) + 2;
+    const leftMin = F(28) * 1.2 + (pHe ? HE * 2 : 0);
+    const PS = Math.max(F(28), Math.min(F(36), Math.floor((zH - (pHe ? HE * 2 : 0)) / 1.2)));
+    const block = Math.ceil(Math.max(zH, PS * 1.2 + (pHe ? HE * 2 : 0), leftMin)) + 2;
     const nl = nextDay ? Math.min(3, Math.ceil(nextDay.name.length * bs * 0.5 / CL)) : 0;
     const dayH = nextDay ? Math.round(20 * K) + 3 + nl * bs * 1.25 : 0;
     const shi = shiurimHeight(ss, CR);
@@ -375,7 +389,16 @@ if (family === "small") {
   const left = top.addStack(); left.layoutVertically(); left.size = new Size(LEFT_W, L.block);
   left.addSpacer();
   const l2 = left.addStack(); const pt = text(l2, parasha || "—", L.PS, "semibold"); pt.minimumScaleFactor = 0.55; l2.addSpacer();
-  if (pHe) { const l3 = left.addStack(); const h = text(l3, `פרשת ${pHe}`, L.HE, "semibold", BLUE); h.minimumScaleFactor = 0.7; l3.addSpacer(); }
+  if (pHe) {
+    const l3 = left.addStack(); l3.size = new Size(LEFT_W, 0);
+    if (ksavImg) {
+      // Titre en Ksav Chabad, à la hauteur prévue (plus étroit si le nom est long).
+      const kh = Math.min(L.HE * 2, LEFT_W * ksavImg.size.height / ksavImg.size.width);
+      const ki = l3.addImage(ksavImg); ki.imageSize = new Size(Math.floor(kh * ksavImg.size.width / ksavImg.size.height), Math.floor(kh));
+      ki.tintColor = BLUE;
+    } else { const h = text(l3, `פרשת ${pHe}`, L.HE, "semibold", BLUE); h.minimumScaleFactor = 0.7; }
+    l3.addSpacer();
+  }
   left.addSpacer();
   top.addSpacer(6);
   const right = top.addStack(); right.layoutVertically(); right.size = new Size(RIGHT_W, L.block);
