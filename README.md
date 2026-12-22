@@ -6,17 +6,21 @@ Ce dépôt contient le script du widget, les images des pitgamim et les données
 
 ## Aperçu
 
-**Grande taille, sur iPhone 12** (mardi soir après la chkia : on est déjà mercredi, יום רביעי, avec une page courte) :
+**Le pitgam du jour en texte, une section par partie** (grand widget, iPhone 12) :
 
-<img src="captures/apercu-grand-iphone12.png" width="360">
+<img src="captures/apercu-pitgamim-iphone12.png" width="900">
 
-**La mise en page s'adapte à la page du jour** : les pages n'ont pas toutes la même forme (certaines courtes et larges, d'autres hautes).
+**La même page sur les 5 tailles d'iPhone**, de l'iPhone SE au Pro Max :
+
+<img src="captures/apercu-pitgamim-5-tailles.png" width="900">
+
+**En touchant le pitgam : la vue en grand**, où l'on glisse d'une partie à l'autre :
+
+<img src="captures/apercu-vue-en-grand.png" width="900">
+
+**Les pages qui n'ont pas encore leur texte** s'affichent en image, et la mise en page suit leur forme :
 
 <img src="captures/apercu-formes-de-page.png" width="900">
-
-**Le même widget sur trois tailles d'iPhone** : tout s'adapte aussi à l'écran.
-
-<img src="captures/apercu-grand-3-tailles.png" width="900">
 
 ## Ce que montre le widget (grande taille)
 
@@ -29,7 +33,7 @@ De haut en bas :
 3. **Une carte gris clair, en deux parties :**
    - **à gauche :** le prochain jour Chabad, avec une pastille « J-6 · 19 Tevet » et le nom du jour en français ;
    - **à droite :** les shiourim du jour du Hayom Yom, alignés à droite comme l'hébreu : le nom en bleu (חומש, תהלים, תניא) et le texte en entier.
-4. **La page de pitgamim du jour.** **La toucher** l'ouvre en grand, seule, pour la lire et zoomer.
+4. **Le pitgam du jour** (voir plus bas) : en vrai texte pour les pages 1 à 150, en image pour les autres. Le toucher l'ouvre en grand.
 
 **La mise en page suit la forme de la page du jour, sans jamais modifier l'image :**
 - **page courte et large :** il reste de la place, alors le widget affiche 4 ou 5 zmanim et met les shiourim en plus grand, sur un fond arrondi, sur toute la largeur ;
@@ -38,6 +42,35 @@ De haut en bas :
 Tous les textes font au moins 11 points, comme le demande le guide Apple des widgets.
 
 En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 zmanim à gauche, la page à droite. Les shiourim ne s'affichent qu'en grande taille.
+
+## Le pitgam du jour en texte
+
+Les pages 1 à 150 du livre « פתגמים » sont en texte (`calendrier/pitgamim-texte.json`). Pour ces pages, le widget écrit le pitgam au lieu de montrer l'image :
+
+- **1 partie :** elle est écrite seule, aussi grande que la place le permet.
+- **2 à 4 parties :** toutes s'affichent en même temps, **une section par partie**, séparées par un trait fin. La lettre (א., ב., ג.) est en bleu à droite.
+- **5 ou 6 parties :** une partie à la fois, avec une colonne de boutons ronds א ב ג ד ה ו à droite. Le bouton touché garde sa partie affichée (6 heures) ; sinon la partie change avec l'heure.
+- **La source** (par exemple « (ספה״ש תרצ״ז עמ׳ 212) ») est écrite sous sa partie, à la fin de la ligne, bien plus petite que le texte, comme dans le livre. Une partie sans source n'en a pas.
+- **Trop long pour la place :** la fin est remplacée par « … » (et « La suite › » pour une partie seule). Les parties courtes restent toujours entières.
+- **La vue en grand** (en touchant le pitgam) montre chaque partie en entier, une par écran : on glisse du doigt pour passer à la suivante (la première à droite, comme un livre en hébreu). Les points en bas montrent où l'on est. Elle s'adapte de l'iPhone SE à l'iPad.
+
+### La police Frank Ruhl Libre
+
+Le texte des pitgamim est en **Frank Ruhl Libre** (licence libre SIL OFL, fichiers dans `polices/`), une police classique qui a tous les signes du livre, yiddish compris.
+
+- **La vue en grand** l'utilise toujours : elle la télécharge une fois et la garde.
+- **Le widget** ne peut l'utiliser que si elle est **installée sur l'iPhone** : télécharge `polices/FrankRuhlLibre-Regular.ttf` et `polices/FrankRuhlLibre-Bold.ttf`, puis installe-les avec une app d'installation de polices (par exemple Fontcase ou iFont). Sans elle, mets `PIT_FONT = ""` en haut du script : le widget prend alors la police normale de l'iPhone.
+
+### Tailles et tests
+
+Toutes les tailles sont calculées pour l'écran de l'iPhone : le texte des pitgamim fait entre 11 et 18 points (11 points est le minimum demandé par le guide Apple des widgets), et la largeur de chaque lettre de Frank Ruhl Libre est relevée dans la police, pour savoir combien de lignes prend un texte.
+
+Le script a été testé dans un simulateur qui reproduit Scriptable et mesure chaque texte :
+- les 329 parties des 150 pages, sur les 5 tailles d'iPhone (largeurs 320, 375, 390, 414 et 430 points) ;
+- les 61 noms de paracha, doubles compris ;
+- chaque jour du 20 décembre 2026 au 31 décembre 2028, avec la vraie date hébraïque, la vraie paracha, le vrai jour Chabad et la vraie page du jour.
+
+Résultat : aucun texte qui déborde. Seule limite : sur l'iPhone SE de 2016 (le plus étroit), 4 jours sur 2 ans, le pitgam n'a la place que pour 1 ligne avant « La suite ».
 
 ## Les nouveautés
 
@@ -70,7 +103,9 @@ En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 
 | `hebreu/` | 550 pages de pitgamim, `001.png` à `550.png` |
 | `calendrier/jours-chabad.json` et `.txt` | les jours Chabad à venir, avec la date et le nom en français |
 | `calendrier/hayom-yom-shiourim.json` et `.txt` | les shiourim du Hayom Yom pour une année de 13 mois (383 jours) |
+| `calendrier/pitgamim-texte.json` | le texte des pages 1 à 150 de « פתגמים » : pour chaque page, ses parties (lettre, texte, source) |
 | `paracha-ksav/` | le titre « פרשת … » de chaque paracha en Ksav Chabad (61 images) |
+| `polices/` | la police Frank Ruhl Libre (Regular et Bold) et sa licence OFL |
 | `captures/` | aperçus et captures du widget |
 
 Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, cadre décoratif retiré, recadrée au plus près du texte.
@@ -81,7 +116,8 @@ Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, c
 - **Paracha de la semaine** : hebcal.com.
 - **Shiourim** : `calendrier/hayom-yom-shiourim.json`. Le widget garde le fichier sur l'iPhone et ne le recharge qu'une fois par semaine : il marche aussi sans réseau.
 - **Jours Chabad** : inclus dans le script.
-- **Pitgamim** : les images du dossier `hebreu/`, par exemple
+- **Texte des pitgamim** : `calendrier/pitgamim-texte.json`, gardé sur l'iPhone, relu au plus une fois par semaine.
+- **Pitgamim en image** : les images du dossier `hebreu/`, par exemple
   `https://cdn.jsdelivr.net/gh/ChassidisheBeheyme/Chasdishe-Daily-Widjet@main/hebreu/001.png`
 
 ## Police Ksav Chabad

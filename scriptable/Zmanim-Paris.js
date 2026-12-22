@@ -371,17 +371,26 @@ function text(stack, s, size, weight = "regular", color = INK) {
 }
 // Prochain jour Chabad, en haut à gauche : pastille bleue « J-10 · 24 Tevet », puis le nom du jour
 // (à côté de la pastille, ou en dessous si nameBelow).
-function chabadBadge(stack, size, nameBelow, nameLines = 1) {
+// Largeur estimée d'un texte en police système (moyenne par lettre, en fois la taille).
+const sysW = (str, size, bold = false) => String(str).length * size * (bold ? 0.6 : 0.55);
+function chabadBadge(stack, size, nameBelow, nameLines = 1, maxW = 0) {
   if (!nextDay) return;
   const box = stack.addStack(); box.layoutVertically(); box.spacing = 2;
   const r = box.addStack(); r.centerAlignContent();
   const pill = r.addStack(); pill.cornerRadius = 7; pill.setPadding(3, 8, 3, 8);
   const g = new LinearGradient(); g.colors = [new Color("#2F6DB0"), new Color("#6A4FD1")]; g.locations = [0, 1];
   g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1); pill.backgroundGradient = g;
-  text(pill, `${whenText(nextDay)} · ${nextDay.heb}`, size, "semibold", Color.white());
+  // La pastille tient toujours dans sa colonne : sa taille baisse un peu si « Aujourd'hui · 13 Tishrei » est long ;
+  // si c'est encore trop large (petit iPhone), la date passe devant le nom du jour.
+  const fitSize = str => maxW ? Math.min(size, Math.floor((maxW - 16) / sysW(str, 1, true) * 2) / 2) : size;
+  let label = `${whenText(nextDay)} · ${nextDay.heb}`, name = nextDay.name;
+  if (maxW && fitSize(label) < Math.min(size, 10)) { label = whenText(nextDay); name = `${nextDay.heb} — ${nextDay.name}`; }
+  const ps = Math.max(9, fitSize(label));
+  if (maxW) pill.size = new Size(Math.min(maxW, Math.ceil(sysW(label, ps, true)) + 16), 0);
+  text(pill, label, ps, "semibold", Color.white());
   const line = nameBelow ? box.addStack() : r;
   if (!nameBelow) line.addSpacer(6);
-  const t = text(line, nextDay.name, size, "regular", GRAY); t.minimumScaleFactor = nameLines > 1 ? 0.8 : 0.5;
+  const t = text(line, name, size, "regular", GRAY); t.minimumScaleFactor = nameLines > 1 ? 0.8 : 0.5;
   t.lineLimit = nameLines;
 }
 // Shiourim du jour, en hébreu, sous la paracha, sur toute la largeur : le texte est écrit en entier
@@ -401,17 +410,19 @@ function shiurimRows(stack, size, width) {
   L.forEach(([k, v]) => {
     const r = box.addStack(); r.topAlignContent(); r.addSpacer();
     const t = r.addText(v); t.font = Font.systemFont(size); t.textColor = GRAY;
-    t.lineLimit = 3; t.minimumScaleFactor = 0.9; t.rightAlignText();
+    t.lineLimit = shiurLines(v, size, width - LABEL_W(size) - 5); t.minimumScaleFactor = 0.85; t.rightAlignText();
     r.addSpacer(5);
     // Le nom (חומש, תהלים, תניא) a sa propre colonne, assez large : il n'est jamais coupé.
     const lb = r.addStack(); lb.size = new Size(Math.ceil(size * 0.62 * 5), 0); lb.addSpacer();
     const l = lb.addText(k); l.font = Font.semiboldSystemFont(size); l.textColor = BLUE; l.lineLimit = 1;
   });
 }
+// Lignes d'une ligne de shiourim (3 au plus), avec une marge : l'affichage en garde exactement autant.
+const shiurLines = (v, size, tw) => Math.min(3, Math.ceil(sysW(v, size) * 1.3 / tw));
 function shiurimHeight(size, width) {
   const L = shiurimParts(); if (!L.length) return 0;
   const tw = width - LABEL_W(size) - 5;
-  return L.reduce((h, [, v]) => h + Math.min(3, Math.ceil(v.length * size * 0.5 / tw)) * size * 1.25, 0) + (L.length - 1) * 3;
+  return L.reduce((h, [, v]) => h + shiurLines(v, size, tw) * size * 1.25, 0) + (L.length - 1) * 3 + 2;
 }
 function zmanRow(stack, z, first, short, nameWidth, size = 15, timeWidth = 0) {
   const r = stack.addStack(); r.centerAlignContent();
@@ -472,17 +483,45 @@ if (family === "small") {
   const CP = Math.round(9 * K), CL = LEFT_W - CP, CR = W - 2 * CP - CL - 6;
   // Une « mise en page » de l'en-tête : nombre de zmanim, tailles. compact = en-tête resserré (2 zmanim,
   // paracha plus petite), utilisé seulement quand le pitgam du jour a besoin de place.
+  // Nom de la paracha : à la taille qui tient dans la colonne ; un nom double ou long (Vayakhel-Pekudei,
+  // Vezot Haberakhah) passe sur 2 lignes plutôt que de devenir minuscule ou d'être coupé.
+  const PNAME = parasha || "—";
+  const PCW = 0.6;                                   // largeur moyenne d'une lettre (SF, demi-gras)
+  const parashaW = ps => PNAME.length * ps * PCW;
+  const PNAME2 = (() => { const m = /^(.+?[-\s])(\S.*)$/.exec(PNAME); if (!m) return null;
+    let best = null; for (let i = 1; i < PNAME.length - 1; i++) if (/[-\s]/.test(PNAME[i])) {
+      const a = PNAME.slice(0, i + 1).trim(), b = PNAME.slice(i + 1).trim(); const w = Math.max(a.length, b.length);
+      if (!best || w < best.w) best = { a, b, w }; } return best; })();
+  const nameFit = psMax => {
+    const one = Math.min(psMax, Math.floor(LEFT_W / (PNAME.length * PCW) * 2) / 2);
+    if (one >= Math.min(psMax, F(18)) || !PNAME2) return { ps: one, lines: 1 };
+    const two = Math.min(psMax, Math.floor(LEFT_W / (PNAME2.w * PCW) * 2) / 2);
+    return two > one ? { ps: two, lines: 2 } : { ps: one, lines: 1 };
+  };
   const plan = (nZ, ss, bs, compact = false) => {
     const zs = compact ? S(12.5) : ZS, zrow = zs * 1.3, zH = nZ * zrow + (nZ - 1) * ZSP;
     const HE = compact ? S(11) : S(15), heH = pHe ? HE * 2.4 : 0;
-    const PS = Math.max(compact ? F(19) : F(28), Math.min(compact ? F(24) : F(36), Math.floor((zH - heH) / 1.2)));
-    const block = Math.ceil(Math.max(zH, PS * 1.2 + heH)) + 2;
-    const nl = nextDay ? Math.min(3, Math.ceil(nextDay.name.length * bs * 0.5 / CL)) : 0;
-    const dayH = nextDay ? Math.round(20 * K) + 3 + nl * bs * 1.25 : 0;
+    // En-tête compact : « Vayechi » et « פרשת ויחי » côte à côte quand ils tiennent (le nom peut descendre à
+    // 15 points) ; sinon (nom long, comme Vayakhel-Pekudei) le titre hébreu passe dessous.
+    let PS = compact ? F(19) : Math.max(F(28), Math.min(F(36), Math.floor((zH - heH) / 1.2)));
+    let side = false, nlines = 1, kwUse = 0;
+    if (compact && ksavImg) {
+      // Côte à côte : le nom descend jusqu'à 15 points, le titre hébreu jusqu'aux 3/4 de sa taille.
+      const kw = ksavImg.size.width * HE * 1.75 / 150;
+      for (let ps = F(19); ps >= Math.min(F(19), 15); ps -= 0.5) {
+        const rem = LEFT_W - parashaW(ps) * 1.12 - Math.round(6 * K);   // 12 % de marge (lettres larges : m, w…)
+        if (rem >= kw * 0.75) { PS = ps; side = true; kwUse = Math.min(kw, rem); break; }
+      }
+    }
+    if (!side) { const f = nameFit(PS); PS = f.ps; nlines = f.lines; }
+    const nameH = PS * 1.2 * nlines;
+    const block = Math.ceil(compact && side ? Math.max(zH, nameH, heH) : Math.max(zH, nameH + heH)) + 2;
+    const nl = nextDay ? Math.min(5, Math.ceil(sysW(nextDay.name + " — " + nextDay.heb, bs) * 1.22 / CL)) : 0;
+    const dayH = nextDay ? Math.round(20 * K) + 4 + nl * bs * 1.3 : 0;   // le nom peut prendre jusqu'à 5 lignes
     const shi = shiurimHeight(ss, CR);
     const card = (shi || dayH) ? Math.ceil(Math.max(shi, dayH)) + 2 * CP : 0;
     const info = ROW1 + GAP + block + (card ? GAP + card : 0);
-    return { nZ, ss, bs, HE, PS, block, nl, card, info, zs, timeW: Math.ceil(zs * 3.3), compact };
+    return { nZ, ss, bs, HE, PS, block, nl, card, info, zs, timeW: Math.ceil(zs * 3.3), compact, side, nlines, kwUse };
   };
   const plans = [];
   [4, 3].forEach(nZ => [15, 14, 13.5, 13, 12.5, 12].forEach(n => plans.push(plan(nZ, S(n), S(n - 0.5)))));
@@ -500,8 +539,8 @@ if (family === "small") {
   const twFor = cols => W - 2 * PP - cols * BW - (cols - 1) * BG_ - Math.round(8 * K);   // largeur du texte
   // Nombre de lignes : on place les mots un à un (largeur moyenne d'une lettre, espace compris).
   const textLines = (str, size, width) => String(str).split("\n").reduce((n, para) => {
-    // Les mots sont placés un à un, comme le fait l'iPhone ; 3 % de marge pour les arrondis.
-    const max = width * 0.97, sp = charW(" ") * size;
+    // Les mots sont placés un à un, comme le fait l'iPhone ; 5 % de marge pour les arrondis.
+    const max = width * 0.95, sp = charW(" ") * size;
     let lines = 1, x = 0;
     for (const word of para.split(" ")) {
       let ww = 0; for (const c of word) ww += charW(c) * size;
@@ -510,7 +549,9 @@ if (family === "small") {
     return n + lines;
   }, 0);
   const LH = PIT_FONT ? 1.3 : 1.22;                  // hauteur d'une ligne (celle de la police), en fois la taille
-  const srcSize = ts => Math.max(MIN, Math.round((ts - 2) * 2) / 2);
+  // Source : bien plus petite que le texte (environ 70 %, 10 points au moins), comme dans le livre.
+  const SRC_MIN = 10;
+  const srcSize = ts => Math.max(SRC_MIN, Math.round(ts * 0.72 * 2) / 2);
   const pitH = (it, ts, tw) => textLines(it.t, ts, tw) * ts * LH
     + (it.s ? Math.round(4 * K) + textLines(it.s, srcSize(ts), tw) * srcSize(ts) * LH : 0);
   let L = null, TXT = null, items = null;
@@ -534,6 +575,59 @@ if (family === "small") {
     });
     if (!best.k) { const p = plans[plans.length - 1], box = AVAIL - p.info - GAP - 2 * PP; best = { key: [0], p, ts: PIT_MIN, k: 0, box, cols: colsFor(box) }; }
     L = best.p; TXT = best;
+    // ---- 2 à 4 parties : toutes affichées en même temps, une section par partie (lettre en bleu à droite,
+    // texte, source). Même taille de texte pour toutes. Si tout ne tient pas, chaque partie garde au moins
+    // 2 lignes et la place restante va d'abord aux plus courtes, qui restent entières ; les autres finissent
+    // par « … » et s'ouvrent en entier en les touchant.
+    if (NB >= 2 && NB <= 4) {
+      const SPD = Math.round(3 * K);                 // espace au-dessus et au-dessous de chaque séparateur
+      const PPs = Math.round(6 * K);                 // marge intérieure du panneau quand les parties sont séparées
+      const LWd = ts => Math.ceil(ts * 1.25);       // colonne de la lettre
+      const twd = ts => W - 2 * PPs - LWd(ts) - Math.round(6 * K);
+      const fixed = (NB - 1) * (2 * SPD + 1);
+      // Source de chaque partie : à sa taille normale pour une partie courte ; en tout petit (11 points) à la
+      // fin d'une partie longue (plus de 4 lignes) ou coupée. Une partie sans source n'en a pas.
+      const SRC_GAP = Math.round(2 * K), SRC_LH = LH;     // la source, serrée sous son texte (hauteur de ligne réelle de la police)
+      const srcH = (it, size, ts) => it.s ? SRC_GAP + textLines(it.s, size, twd(ts)) * size * SRC_LH : 0;
+      const longPart = (it, ts) => textLines(it.t, ts, twd(ts)) > 4;
+      const fullH = (it, ts) => textLines(it.t, ts, twd(ts)) * ts * LH + srcH(it, srcSize(ts), ts);
+      const lay = (ts, box) => {
+        const full = pageText.map(it => fullH(it, ts)), sum = full.reduce((a, b) => a + b, 0) + fixed;
+        const need = pageText.map(it => textLines(it.t, ts, twd(ts)));
+        if (sum <= box) return { fit: 1, lines: pageText.map(() => 0), shown: 1 };
+        // Partage : les parties courtes d'abord, entières ; les autres se partagent ce qui reste
+        // (au moins 2 lignes chacune, plus leur source en petit).
+        const order = full.map((h, i) => [h, i]).sort((a, b) => a[0] - b[0]);
+        let left = box - fixed, rest = NB; const lines = Array(NB).fill(0);
+        for (const [h, i] of order) {
+          if (h <= left / rest) { left -= h; rest--; continue; }
+          const sh = srcH(pageText[i], srcSize(ts), ts);
+          const n = Math.max(2, Math.floor((left / rest - sh) / (ts * LH)));
+          lines[i] = Math.min(n, need[i]); left -= lines[i] * ts * LH + sh; rest--;
+        }
+        // Les lignes laissées par les arrondis vont aux parties coupées, dans l'ordre de la page.
+        for (let more = true; more;) {
+          more = false;
+          for (let i = 0; i < NB; i++) if (lines[i] && lines[i] < need[i] && left >= ts * LH) { lines[i]++; left -= ts * LH; more = true; }
+        }
+        // Part du texte montrée (0 à 1), pour choisir la mise en page qui en montre le plus.
+        const shown = lines.reduce((a, n, i) => a + (n ? n : need[i]), 0) / need.reduce((a, b) => a + b, 0);
+        return { fit: left >= -1 ? 0.5 : 0, lines, shown };
+      };
+      let sb = null;
+      plans.forEach((p, pi) => {
+        const box = AVAIL - p.info - GAP - 2 * PPs - 4;
+        for (let ts = S(16); ts >= MIN; ts -= 0.5) {       // ici jusqu'à 11 points (minimum d'Apple), seulement si 12 ne suffit pas
+          const r = lay(ts, box);
+          // D'abord tout en entier ; sinon le plus de texte montré ; puis une taille
+          // confortable, puis l'en-tête le plus complet. (Pas de 2 % : une ligne de plus compte plus qu'un demi-point.)
+          const key = [r.fit === 1 ? 1 : 0, ts >= 12 ? 1 : 0, Math.floor(r.shown * 50), Math.min(ts, 13.5), -pi, ts];
+          if (r.fit && (!sb || better(key, sb.key))) sb = { key, p, ts, box, r, SPD, PPs, LWd: LWd(ts), TWd: twd(ts) };
+          if (r.fit === 1) break;
+        }
+      });
+      if (sb) { L = sb.p; TXT = { split: true, ...sb, longPart: it => longPart(it, sb.ts) }; }
+    }
   }
   // ---- Page en image : la mise en page qui montre la page la plus grande (une page haute peut être élargie
   // de 25 %). À taille presque égale (5 %), on garde l'en-tête le plus complet.
@@ -552,8 +646,15 @@ if (family === "small") {
   const extra = Math.max(0, Math.floor((AVAIL - L.info - GAP - pageH) / 3));
 
   const r1 = w.addStack(); r1.size = new Size(W, ROW1); r1.centerAlignContent();
-  text(r1, hebDate, F(13), "medium"); r1.addSpacer(8);
-  if (hebDateHe) { const he = text(r1, hebDateHe, S(12.5), "regular", GRAY); he.minimumScaleFactor = 0.85; }
+  // 1re ligne : la date, la date en hébreu, Paris. Tout doit tenir : la date hébraïque garde sa taille si possible,
+  // sinon elle se réduit un peu, sinon elle perd son année (ה׳תשפ״ז) — jamais coupée.
+  const cityW = sysW(CITY, S(12.5), true) + F(12) + 3, latW = sysW(hebDate, F(13), true);
+  let heTxt = hebDateHe, heAvail = W - latW - 8 - cityW - 6;
+  const heFit = str => Math.min(S(12.5), Math.floor(heAvail / (String(str).length * 0.5) * 2) / 2);
+  let heS = heFit(heTxt);
+  if (heTxt && heS < 10.5) { heTxt = heTxt.replace(/ ה׳\S+$/, ""); heS = heFit(heTxt); }
+  const lt = text(r1, hebDate, F(13), "medium"); lt.minimumScaleFactor = 0.85; r1.addSpacer(8);
+  if (heTxt && heS >= 9) { const he = text(r1, heTxt, heS, "regular", GRAY); he.minimumScaleFactor = 0.9; }
   r1.addSpacer();
   const pin = r1.addImage(SFSymbol.named("mappin.circle.fill").image); pin.imageSize = new Size(F(12), F(12)); pin.tintColor = BLUE;
   r1.addSpacer(3); text(r1, CITY, S(12.5), "semibold", BLUE);
@@ -562,18 +663,24 @@ if (family === "small") {
   const top = w.addStack(); top.size = new Size(W, L.block); top.centerAlignContent();
   const left = top.addStack(); left.layoutVertically(); left.size = new Size(LEFT_W, L.block);
   left.addSpacer();
-  const l2 = left.addStack(); const pt = text(l2, parasha || "—", L.PS, "semibold"); pt.minimumScaleFactor = 0.55; l2.addSpacer();
+  // Largeur du titre en Ksav Chabad (calculée d'abord : en en-tête compact, il est à côté de « Vayechi »).
+  const SIDE = L.compact && L.side;
+  const ksavSc = ksavImg ? (SIDE ? L.kwUse / ksavImg.size.width : Math.min(L.HE * 1.75 / 150, LEFT_W / ksavImg.size.width)) : 0;
+  const ksavW = ksavImg ? Math.floor(ksavImg.size.width * ksavSc) : 0;
+  const l2 = left.addStack(); l2.centerAlignContent(); if (SIDE) l2.size = new Size(LEFT_W, 0);
+  const pbox = SIDE ? l2.addStack() : l2; if (SIDE) pbox.size = new Size(LEFT_W - ksavW - Math.round(6 * K), 0);
+  const pt = text(pbox, L.nlines === 2 ? `${PNAME2.a}\n${PNAME2.b}` : PNAME, L.PS, "semibold");
+  pt.minimumScaleFactor = 0.9; pt.lineLimit = L.nlines;
+  if (!SIDE) l2.addSpacer(); else { pbox.addSpacer(); l2.addSpacer(Math.round(6 * K)); }
   if (pHe) {
-    const l3 = left.addStack(); l3.size = new Size(LEFT_W, 0);
+    const l3 = SIDE ? l2 : left.addStack(); if (!SIDE) l3.size = new Size(LEFT_W, 0);
     if (ksavImg) {
       // Titre en Ksav Chabad : les images sont dessinées à 150 px par corps de police, donc toutes les paracha
       // ont la même taille de lettres (un peu plus petites si le nom est trop long pour la colonne).
-      let sc = L.HE * 1.75 / 150;
-      sc = Math.min(sc, LEFT_W / ksavImg.size.width);
-      const ki = l3.addImage(ksavImg); ki.imageSize = new Size(Math.floor(ksavImg.size.width * sc), Math.floor(ksavImg.size.height * sc));
+      const ki = l3.addImage(ksavImg); ki.imageSize = new Size(ksavW, Math.floor(ksavImg.size.height * ksavSc));
       ki.tintColor = BLUE;
     } else { const h = text(l3, `פרשת ${pHe}`, L.HE, "semibold", BLUE); h.minimumScaleFactor = 0.7; }
-    l3.addSpacer();
+    if (!SIDE) l3.addSpacer();
   }
   left.addSpacer();
   top.addSpacer(6);
@@ -587,7 +694,7 @@ if (family === "small") {
     const card = w.addStack(); card.size = new Size(W, L.card); card.centerAlignContent();
     card.backgroundColor = CARD; card.cornerRadius = R; card.setPadding(CP, CP, CP, CP);
     const cl = card.addStack(); cl.layoutVertically(); cl.size = new Size(CL, 0);
-    if (nextDay) chabadBadge(cl, L.bs, true, L.nl);
+    if (nextDay) chabadBadge(cl, L.bs, true, L.nl, CL);
     card.addSpacer(3);
     const sep = card.addStack(); sep.size = new Size(1, L.card - 2 * CP - 4); sep.backgroundColor = Color.dynamic(new Color("#000000", 0.08), new Color("#FFFFFF", 0.12));
     card.addSpacer(2);
@@ -602,7 +709,41 @@ if (family === "small") {
     g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1);
     row.backgroundGradient = g; row.cornerRadius = R;
   }
-  if (TXT) {
+  if (TXT && TXT.split) {
+    // Toutes les parties de la page, l'une sous l'autre, séparées par un trait fin, sur le panneau doux.
+    if (!pageImg) { const g = new LinearGradient(); g.locations = [0, 1];
+      g.colors = [Color.dynamic(new Color("#E6EEF9"), new Color("#1D2633")), Color.dynamic(new Color("#EEE7FA"), new Color("#261F35"))];
+      g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1); row.backgroundGradient = g; row.cornerRadius = R; }
+    const PPs = TXT.PPs; row.setPadding(PPs, PPs, PPs, PPs);
+    const ts = TXT.ts, ss = srcSize(ts), H = pageH - 2 * PPs;
+    const list = row.addStack(); list.layoutVertically(); list.size = new Size(W - 2 * PPs, H);
+    list.addSpacer();
+    pageText.forEach((it, i) => {
+      if (i) {
+        list.addSpacer(TXT.SPD);
+        const sep = list.addStack(); sep.size = new Size(W - 2 * PPs, 1); sep.backgroundColor = Color.dynamic(new Color("#2F6DB0", 0.16), new Color("#FFFFFF", 0.14));
+        list.addSpacer(TXT.SPD);
+      }
+      const cut = TXT.r.lines[i] > 0;
+      const sec = list.addStack(); sec.size = new Size(W - 2 * PPs, 0); sec.topAlignContent(); sec.url = partUrl(i + 1);
+      const col = sec.addStack(); col.layoutVertically(); col.size = new Size(TXT.TWd, 0);
+      const r = col.addStack(); r.size = new Size(TXT.TWd, 0); r.addSpacer();
+      const t = r.addText(it.t); t.font = pitFont(ts); t.textColor = INK; t.rightAlignText();
+      if (cut) t.lineLimit = TXT.r.lines[i];
+      if (it.s) {
+        // Source : en tout petit pour une partie longue ou coupée, sinon à sa taille normale.
+        col.addSpacer(Math.round(2 * K));
+        // À la fin de la ligne (à gauche en hébreu), en petit, comme dans le livre.
+        const sr = col.addStack(); sr.size = new Size(TXT.TWd, 0);
+        const st = sr.addText(it.s); st.font = pitFont(ss); st.textColor = GRAY; st.lineLimit = 2; st.minimumScaleFactor = 0.9;
+        sr.addSpacer();
+      }
+      sec.addSpacer(Math.round(6 * K));
+      const lb = sec.addStack(); lb.size = new Size(TXT.LWd, 0); lb.addSpacer();
+      const l = lb.addText(it.l + "."); l.font = pitFont(ts, true); l.textColor = BLUE; l.lineLimit = 1;
+    });
+    list.addSpacer();
+  } else if (TXT) {
     // Le pitgam en vrai texte, sur un panneau au dégradé doux (le même que derrière les pages en image).
     if (!pageImg) { const g = new LinearGradient(); g.locations = [0, 1];
       g.colors = [Color.dynamic(new Color("#E6EEF9"), new Color("#1D2633")), Color.dynamic(new Color("#EEE7FA"), new Color("#261F35"))];
@@ -615,11 +756,17 @@ if (family === "small") {
     const r = body.addStack(); r.size = new Size(TW, 0); r.addSpacer();
     const t = r.addText(it.t); t.font = pitFont(ts); t.textColor = INK; t.rightAlignText();
     // Trop long pour la place : on écrit ce qui tient ; toucher le pitgam l'ouvre en entier.
-    if (!TXT.k) t.lineLimit = Math.max(2, Math.floor((TXT.box - MIN * 1.5) / (ts * LH)));
-    if (TXT.k && it.s) {
+    // Coupé : on garde la place de « La suite » et de la source en petit.
+    const smallSrc = it.s ? Math.round(4 * K) + textLines(it.s, srcSize(ts), TW) * srcSize(ts) * LH : 0;
+    const room = n => Math.floor((TXT.box - MIN * 1.6 - Math.round(3 * K) - n - 4) / (ts * LH));
+    // Panneau très petit (petit iPhone) : si la source empêche d'écrire 2 lignes, elle reste dans la vue en grand.
+    const showSrc = it.s && (TXT.k || room(smallSrc) >= 2);
+    if (!TXT.k) t.lineLimit = Math.max(1, room(showSrc ? smallSrc : 0));
+    if (showSrc) {
       body.addSpacer(Math.round(4 * K));
-      const sr = body.addStack(); sr.size = new Size(TW, 0); sr.addSpacer();
-      const st = sr.addText(it.s); st.font = pitFont(ss); st.textColor = GRAY; st.rightAlignText();
+      const sr = body.addStack(); sr.size = new Size(TW, 0);
+      const st = sr.addText(it.s); st.font = pitFont(ss); st.textColor = GRAY; st.lineLimit = 2; st.minimumScaleFactor = 0.9;
+      sr.addSpacer();
     }
     if (!TXT.k) {
       body.addSpacer(Math.round(3 * K));

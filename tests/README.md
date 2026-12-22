@@ -1,0 +1,10 @@
+# Tests du widget
+
+Un simulateur qui fait tourner le vrai script Scriptable (`scriptable/Zmanim-Paris.js`) avec de fausses API, dessine le widget dans un navigateur (Playwright) et mesure chaque texte : rien ne doit déborder ni être coupé sans le vouloir.
+
+À lancer depuis la racine du dépôt (Node et Python avec Playwright) :
+
+- `python3 tests/stress.py` : chaque partie des 150 pages de texte, sur les 5 tailles d'iPhone ;
+- `python3 tests/stress2.py` : chaque page, avec la partie affichée par défaut ;
+- `python3 tests/stress3.py` : les 61 noms de paracha ;
+- `python3 tests/stress_year.py` : chaque jour du 20/12/2026 au 31/12/2028 (vraie date hébraïque, paracha, jour Chabad, page du jour ; données dans `year.json`, calculées avec pyluach).
