@@ -76,9 +76,13 @@ const dayNumber = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const hm = d => pad(d.getHours()) + ":" + pad(d.getMinutes());
 
-// Ordre mélangé fixe des 550 pages : chaque page revient une seule fois par cycle de 550 jours.
+// Ordre mélangé des 550 pages, propre à chaque iPhone : chaque page revient une seule fois par cycle de 550 jours.
 function pageOrder() {
-  let seed = 5787;
+  // Graine propre à chaque iPhone : tirée au hasard au premier lancement, puis gardée dans le trousseau.
+  // Chacun a donc son propre ordre de pages, toujours sans répétition.
+  const KEY = "zmanim-paris-pitgam-seed";
+  let seed = Keychain.contains(KEY) ? Number(Keychain.get(KEY)) : NaN;
+  if (!Number.isFinite(seed)) { seed = Math.floor(Math.random() * 2147483647); Keychain.set(KEY, String(seed)); }
   const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const a = Array.from({ length: PAGE_COUNT }, (_, i) => i + 1);
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -194,19 +198,20 @@ if (family === "small") {
   col.addSpacer();
   upcoming.slice(0, 2).forEach((z, i) => zmanRow(col, z, i === 0, true, 70, 13));
 } else if (family === "large" || family === "extraLarge") {
-  // En-tête compact sur 2 lignes, puis la page aussi grande que possible.
-  const HEAD = nextDay ? 86 : 50;
+  // En-tête compact sur 2 lignes (zmanim en toutes lettres à droite), une ligne fine pour le jour Chabad,
+  // puis la page aussi grande que possible.
+  const HEAD = 50, BADGE = nextDay ? 20 : 0;
   const top = w.addStack(); top.size = new Size(WS.width - 2 * PAD - 4, HEAD); top.topAlignContent();
   const left = top.addStack(); left.layoutVertically();
-  chabadBadge(left, 12, true); left.addSpacer(4);
   const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, 13); l1.addSpacer(8); text(l1, CITY, 13, "regular", BLUE);
   text(left, parasha || "—", 28, "medium");
-  top.addSpacer();
+  top.addSpacer(6);
   const right = top.addStack(); right.layoutVertically(); right.spacing = 3;
-  upcoming.slice(0, 3).forEach((z, i) => zmanRow(right, z, i === 0, true, 62, 13));
-  w.addSpacer(6);
+  upcoming.slice(0, 3).forEach((z, i) => zmanRow(right, z, i === 0, false, 112, 12));
+  if (nextDay) { w.addSpacer(2); const b = w.addStack(); b.size = new Size(WS.width - 2 * PAD - 4, BADGE); chabadBadge(b, 11, false); b.addSpacer(); }
+  w.addSpacer(4);
   const row = w.addStack(); row.addSpacer();
-  addPage(row, WS.width - 2 * PAD, WS.height - 2 * PAD - HEAD - 6);
+  addPage(row, WS.width - 2 * PAD, WS.height - 2 * PAD - HEAD - BADGE - (nextDay ? 6 : 4));
   row.addSpacer();
   w.addSpacer(0);
 } else {

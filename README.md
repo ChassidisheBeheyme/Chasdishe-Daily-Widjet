@@ -37,7 +37,7 @@ Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, c
 
 ## Utilisation par le widget
 
-- Chaque jour, le widget tire une page au hasard parmi les 550. Elle reste la même toute la journée, et aucune page ne revient avant que les 550 aient été montrées.
+- Chaque jour, le widget tire une page au hasard parmi les 550. Elle reste la même toute la journée, et aucune page ne revient avant que les 550 aient été montrées. Chaque iPhone a son propre tirage : deux personnes qui installent le widget ne voient pas la même page le même jour.
 - Adresse d'une page :
   `https://cdn.jsdelivr.net/gh/ChassidisheBeheyme/Chasdishe-Daily-Widjet@main/hebreu/001.png`
 - Toucher la page dans le widget ouvre cette image seule, qu'on peut agrandir pour la lire.
@@ -83,7 +83,7 @@ Télécharge **Scriptable** depuis l'App Store (gratuit).
 Quand le script change ici, recopie-le (étape 2) et remplace tout le texte du script dans Scriptable.
 
 ### Ce que fait le script
-- Grande taille : date hébraïque, Paris, paracha et 3 prochains zmanim en haut, puis la page du jour aussi grande que possible.
+- Grande taille : date hébraïque, Paris, paracha et 3 prochains zmanim (en toutes lettres) en haut, une ligne pour le prochain jour Chabad, puis la page du jour aussi grande que possible.
 - Taille moyenne : les infos à gauche, la page à droite sur toute la hauteur.
 - La taille de la page s'adapte à ton modèle d'iPhone et à la forme de chaque page.
 - Le widget se met à jour à chaque nouveau zman.
