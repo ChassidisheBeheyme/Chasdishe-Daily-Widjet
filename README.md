@@ -6,7 +6,7 @@ Ce dépôt contient le script du widget, les images des pitgamim et les données
 
 ## Aperçu
 
-**Grande taille, sur iPhone 12** (mardi soir après la chkia : on est déjà mercredi, יום רביעי) :
+**Grande taille, sur iPhone 12** (mardi soir après la chkia : on est déjà mercredi, יום רביעי, avec une page courte) :
 
 <img src="captures/apercu-grand-iphone12.png" width="360">
 
@@ -86,7 +86,9 @@ Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, c
 
 ## Police Ksav Chabad
 
-Le titre « פרשת … » est écrit avec la police **Ksav Chabad** de Levi Chyrek (OTZAR Fonts, https://fonts.otzar.io/font/ksavchabad). Sa licence permet de l'utiliser dans des images fixes, mais pas de diffuser le fichier de la police : le dépôt contient donc seulement les images des titres, pas la police.
+Le titre « פרשת … » est écrit avec la police **Ksav Chabad** de Levi Chyrek (OTZAR Fonts, https://fonts.otzar.io/font/ksavchabad). Sa licence permet de l'utiliser dans des images fixes, mais pas de diffuser ni de modifier le fichier de la police : le dépôt contient donc seulement les images des titres, pas la police.
+
+Dans cette police, le פ est plus grand que les autres lettres et descend sous la ligne. Pour les titres, il est dessiné plus petit, aligné sur les autres lettres. Toutes les paracha ont la même taille de lettres ; seuls les noms trop longs pour la colonne sont un peu réduits.
 
 ## Installer le widget
 
