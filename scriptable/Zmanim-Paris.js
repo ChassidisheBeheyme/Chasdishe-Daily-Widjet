@@ -204,7 +204,7 @@ if (family === "small") {
   // K = 1 sur un grand iPhone (widget de 364 points de large), plus petit sur les petits écrans.
   const K = WS.width / 364, F = n => Math.round(n * K * 2) / 2;
   const W = WS.width - 2 * PAD - 12;               // marge de sécurité : rien ne touche le bord droit
-  const HEAD = Math.round(50 * K), BADGE = Math.round(20 * K), GAP = 4;
+  const HEAD = Math.round(58 * K), BADGE = Math.round(20 * K), GAP = 4;
   const ZS = F(11.5), TIME_W = Math.ceil(ZS * 3.4), RIGHT_W = Math.round(W * 0.5), LEFT_W = W - RIGHT_W - 6;
   const top = w.addStack(); top.size = new Size(W, HEAD); top.topAlignContent();
   const left = top.addStack(); left.layoutVertically(); left.size = new Size(LEFT_W, HEAD);
@@ -212,13 +212,17 @@ if (family === "small") {
   const l2 = left.addStack(); text(l2, parasha || "—", F(28), "medium"); l2.addSpacer();
   left.addSpacer();
   top.addSpacer(6);
-  const right = top.addStack(); right.layoutVertically(); right.spacing = Math.round(3 * K); right.size = new Size(RIGHT_W, HEAD);
+  const right = top.addStack(); right.layoutVertically(); right.spacing = Math.round(1.5 * K); right.size = new Size(RIGHT_W, HEAD);
+  // En haut à droite, au-dessus des zmanim : la ville, en petit, avec une épingle.
+  const loc = right.addStack(); loc.centerAlignContent(); loc.addSpacer();
+  const pin = loc.addImage(SFSymbol.named("mappin.and.ellipse").image); pin.imageSize = new Size(F(9), F(9)); pin.tintColor = BLUE;
+  loc.addSpacer(2); text(loc, CITY, F(10.5), "medium", BLUE);
   upcoming.slice(0, 3).forEach((z, i) => zmanRow(right, z, i === 0, false, RIGHT_W - TIME_W - 4, ZS, TIME_W));
   right.addSpacer();
-  // Ligne sous l'en-tête : le prochain jour Chabad à gauche, la ville à droite.
+  // Ligne sous l'en-tête : le prochain jour Chabad.
   w.addSpacer(GAP);
   const bd = w.addStack(); bd.size = new Size(W, BADGE); bd.centerAlignContent();
-  chabadBadge(bd, F(11), false); bd.addSpacer(); text(bd, CITY, F(12), "regular", BLUE);
+  chabadBadge(bd, F(11), false); bd.addSpacer();
   w.addSpacer(GAP);
   const pageH = WS.height - 2 * PAD - HEAD - BADGE - 2 * GAP;
   const row = w.addStack(); row.size = new Size(W, pageH); row.centerAlignContent();
