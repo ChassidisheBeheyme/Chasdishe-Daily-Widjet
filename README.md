@@ -17,6 +17,7 @@ Ce dépôt contient les images des pitgamim. Le widget lit chaque jour la page d
   - en haut à gauche, la date hébraïque (par exemple « 11 Tevet 5787 ») et la ville ;
   - la paracha de la semaine en gros, du dimanche au samedi (par exemple « Vayechi ») ;
   - les deux prochains zmanim (Ḥatsot, Minḥa Guedola, Chkia…), qui changent au fil de la journée ;
+  - le prochain jour Chabad et le compte à rebours (par exemple « Dans 7 j  Yahrzeit of the Alter Rebbe ») ;
   - la page de pitgamim du jour : à droite en taille Medium, en grand sous l'en-tête en taille Large.
 - **Toucher la page** l'ouvre en grand, seule, pour la lire et zoomer.
 - **Une page par jour, au hasard :** 550 pages, sans répétition pendant environ un an et demi.
@@ -29,6 +30,7 @@ Les pitgamim sont rangés dans le dossier `hebreu/`.
 |---|---|
 | `hebreu/` | 550 pages, `001.png` à `550.png`, une page par jour |
 | `scriptable/Zmanim-Paris.js` | le script du widget pour l'app Scriptable |
+| `calendrier/` | les jours Chabad à venir (`jours-chabad.json` et `jours-chabad.txt`) |
 | `captures/` | captures d'écran du widget |
 
 Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, cadre décoratif retiré, recadrée au plus près du texte.
@@ -44,6 +46,7 @@ Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, c
 
 - Date hébraïque et zmanim (liste par défaut) : flux RSS de chabad.org pour Paris.
 - Paracha de la semaine : hebcal.com.
+- Jours Chabad : relevés sur berel.me/ourdays (« All Chabad days »), du 19 Tevet 5787 au 5 Tevet 5788, plus l'année Hakhel 5790. Le jour commence la veille au soir, à la chkia de Paris.
 - Les deux prochains zmanim changent au fil de la journée.
 
 ## Installer le widget avec Scriptable

@@ -1,0 +1,330 @@
+[
+ {
+  "date": "2026-12-29",
+  "hebrew_date": "י״ט טבת",
+  "title_he": "",
+  "title": "Seforim: the final appeal is dismissed",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-01-03",
+  "hebrew_date": "כ״ד טבת",
+  "title_he": "",
+  "title": "Yahrzeit of the Alter Rebbe",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-01-07",
+  "hebrew_date": "כ״ח טבת",
+  "title_he": "",
+  "title": "Birthday of Rebbetzin Chana",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-01-08",
+  "hebrew_date": "כ״ט טבת",
+  "title_he": "סיום הרמב״ם",
+  "title": "Conclusion of the current 3-perakim Rambam cycle",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-01-18",
+  "hebrew_date": "י׳ שבט",
+  "title_he": "",
+  "title": "Yahrzeit of the Frierdiker Rebbe & the Rebbe's leadership",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-01-30",
+  "hebrew_date": "כ״ב שבט",
+  "title_he": "",
+  "title": "Yahrzeit of Rebbetzin Chaya Mushka",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-01-31",
+  "hebrew_date": "כ״ג שבט",
+  "title_he": "כינוס השלוחות",
+  "title": "Conference of Shluchos, around Chof Beis Shevat",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-04-03",
+  "hebrew_date": "כ״ה אדר",
+  "title_he": "",
+  "title": "Birthday of Rebbetzin Chaya Mushka",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-04-09",
+  "hebrew_date": "ב׳ ניסן",
+  "title_he": "",
+  "title": "Yahrzeit of the Rebbe Rashab",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-04-18",
+  "hebrew_date": "י״א ניסן",
+  "title_he": "",
+  "title": "Birthday of the Rebbe",
+  "cat": "Dor Hashvii",
+  "key": true
+ },
+ {
+  "date": "2027-04-20",
+  "hebrew_date": "י״ג ניסן",
+  "title_he": "",
+  "title": "Yahrzeit of the Tzemach Tzedek",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-04-25",
+  "hebrew_date": "י״ח ניסן",
+  "title_he": "",
+  "title": "Bris of the Rebbe & Reb Leivik's birthday",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-05-09",
+  "hebrew_date": "ב׳ אייר",
+  "title_he": "",
+  "title": "Birthday of the Rebbe Maharash — Lechatchila Ariber",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-05-20",
+  "hebrew_date": "י״ג אייר",
+  "title_he": "",
+  "title": "Yahrzeit of Reb Yisroel Aryeh Leib",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-05-25",
+  "hebrew_date": "ל״ג בעומר",
+  "title_he": "",
+  "title": "\"People waited all year long for Lag B'omer\" —Hayom Yom",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-07-03",
+  "hebrew_date": "כ״ח סיון",
+  "title_he": "",
+  "title": "The Rebbe & Rebbetzin's arrival in the US",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-07-08",
+  "hebrew_date": "ג׳ תמוז",
+  "title_he": "",
+  "title": "Chag Hageula of the Frierdiker Rebbe & Gimmel Tammuz",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-07-17",
+  "hebrew_date": "י״ב תמוז",
+  "title_he": "",
+  "title": "Liberation & birthday of the Frierdiker Rebbe",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-07-18",
+  "hebrew_date": "י״ג תמוז",
+  "title_he": "",
+  "title": "Conclusion of the liberation",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-08-23",
+  "hebrew_date": "כ׳ אב - וסיום ספר תורה לילדי ישראל",
+  "title_he": "",
+  "title": "Yahrzeit of Reb Levi Yitzchak & Siyum of the 9th Children's Sefer Torah!",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-09-13",
+  "hebrew_date": "י״א אלול",
+  "title_he": "",
+  "title": "Wedding anniversary of the Rebbe Rashab",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-09-15",
+  "hebrew_date": "י״ג אלול",
+  "title_he": "",
+  "title": "Wedding anniversary of the Frierdiker Rebbe",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-09-17",
+  "hebrew_date": "ט״ו אלול",
+  "title_he": "",
+  "title": "Birthday of Yeshivas Tomchei Temimim Lubavitch",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-09-20",
+  "hebrew_date": "ח״י אלול",
+  "title_he": "",
+  "title": "Birthday of the Baal Shem Tov & the Alter Rebbe",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-10-01",
+  "hebrew_date": "כ״ט אלול",
+  "title_he": "",
+  "title": "Birthday of the Tzemach Tzedek",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-10-07",
+  "hebrew_date": "ו׳ תשרי",
+  "title_he": "",
+  "title": "Yahrzeit of Rebbetzin Chana",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-10-14",
+  "hebrew_date": "י״ג תשרי",
+  "title_he": "",
+  "title": "Yahrzeit of the Rebbe Maharash",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-11-20",
+  "hebrew_date": "כ׳ מרחשון",
+  "title_he": "",
+  "title": "Birthday of the Rebbe Rashab",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-11-25",
+  "hebrew_date": "כ״ה מרחשון",
+  "title_he": "",
+  "title": "Seforim: the appeal is overruled",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-11-28",
+  "hebrew_date": "כ״ח מרחשון",
+  "title_he": "כינוס השלוחים העולמי",
+  "title": "Around Shabbos Mevorchim Kislev",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-12-01",
+  "hebrew_date": "ר״ח כסלו",
+  "title_he": "",
+  "title": "Day the Rebbe went home after the heart attack",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-12-02",
+  "hebrew_date": "ב׳ כסלו",
+  "title_he": "",
+  "title": "Seforim: the seforim return to 770",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-12-09",
+  "hebrew_date": "ט׳ כסלו",
+  "title_he": "",
+  "title": "Birthday & yahrzeit of the Mitteler Rebbe",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-12-10",
+  "hebrew_date": "י׳ כסלו",
+  "title_he": "",
+  "title": "Liberation of the Mitteler Rebbe",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-12-12",
+  "hebrew_date": "י״ב כסלו",
+  "title_he": "",
+  "title": "Special Reshima about the Rebbe being the \"light\" in the Frierdiker Rebbe's home",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-12-13",
+  "hebrew_date": "י״ג כסלו",
+  "title_he": "",
+  "title": "Seforim: the Rebbe is exempted from testifying",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-12-14",
+  "hebrew_date": "י״ד כסלו",
+  "title_he": "",
+  "title": "Wedding anniversary of the Rebbe & Rebbetzin",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2027-12-19",
+  "hebrew_date": "י״ט כסלו",
+  "title_he": "",
+  "title": "Rosh Hashana of Chassidus",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2027-12-20",
+  "hebrew_date": "כ׳ כסלו",
+  "title_he": "",
+  "title": "Second day of the Geulah",
+  "cat": "Chabad",
+  "key": false
+ },
+ {
+  "date": "2028-01-04",
+  "hebrew_date": "ה׳ טבת",
+  "title_he": "",
+  "title": "Didan Notzach - 40 Years",
+  "cat": "Dor Hashvii",
+  "key": false
+ },
+ {
+  "date": "2029-09-10",
+  "hebrew_date": "א׳ תשרי",
+  "title_he": "שנת הקהל",
+  "title": "The next Hakhel year — begins Rosh Hashana",
+  "cat": "Dor Hashvii",
+  "key": false
+ }
+]

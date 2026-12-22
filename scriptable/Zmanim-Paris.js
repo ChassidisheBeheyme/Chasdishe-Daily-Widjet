@@ -1,6 +1,7 @@
 // Zmanim Paris — widget pour l'app Scriptable (iPhone), lançable aussi depuis Raccourcis.
 // Affiche : date hébraïque, paracha de la semaine, Paris, les prochains zmanim (chabad.org, liste par défaut)
-// et la page de pitgamim du jour (au hasard parmi 550, sans répétition). Toucher la page l'ouvre en grand.
+// le prochain jour Chabad (berel.me/ourdays, « All Chabad days ») et la page de pitgamim du jour
+// (au hasard parmi 550, sans répétition). Toucher la page l'ouvre en grand.
 
 // ---------- Réglages ----------
 const CITY = "Paris";
@@ -8,6 +9,52 @@ const LOCATION_ID = 394;                 // Paris sur chabad.org
 const PAGE_COUNT = 550;
 const PAGES_URL = "https://cdn.jsdelivr.net/gh/ChassidisheBeheyme/Chasdishe-Daily-Widjet@9e621e0b9164e56456228e3600b3084fa1c5b42a/hebreu/";  // pages recadrées au plus près du texte
 const START = Date.UTC(2026, 11, 21) / 86400000;   // 21 décembre 2026
+
+// ---------- Jours Chabad (berel.me/ourdays, « All Chabad days », relevé le 12 Tevet 5787) ----------
+// Date civile du jour (il commence la veille au soir, à la chkia), nom du jour.
+const CHABAD_DAYS = [
+  ["2026-12-29", "Seforim: the final appeal is dismissed"],
+  ["2027-01-03", "Yahrzeit of the Alter Rebbe"],
+  ["2027-01-07", "Birthday of Rebbetzin Chana"],
+  ["2027-01-08", "Conclusion of the current 3-perakim Rambam cycle"],
+  ["2027-01-18", "Yahrzeit of the Frierdiker Rebbe & the Rebbe's leadership"],
+  ["2027-01-30", "Yahrzeit of Rebbetzin Chaya Mushka"],
+  ["2027-01-31", "Conference of Shluchos, around Chof Beis Shevat"],
+  ["2027-04-03", "Birthday of Rebbetzin Chaya Mushka"],
+  ["2027-04-09", "Yahrzeit of the Rebbe Rashab"],
+  ["2027-04-18", "Birthday of the Rebbe"],
+  ["2027-04-20", "Yahrzeit of the Tzemach Tzedek"],
+  ["2027-04-25", "Bris of the Rebbe & Reb Leivik's birthday"],
+  ["2027-05-09", "Birthday of the Rebbe Maharash — Lechatchila Ariber"],
+  ["2027-05-20", "Yahrzeit of Reb Yisroel Aryeh Leib"],
+  ["2027-05-25", "\"People waited all year long for Lag B'omer\" —Hayom Yom"],
+  ["2027-07-03", "The Rebbe & Rebbetzin's arrival in the US"],
+  ["2027-07-08", "Chag Hageula of the Frierdiker Rebbe & Gimmel Tammuz"],
+  ["2027-07-17", "Liberation & birthday of the Frierdiker Rebbe"],
+  ["2027-07-18", "Conclusion of the liberation"],
+  ["2027-08-23", "Yahrzeit of Reb Levi Yitzchak & Siyum of the 9th Children's Sefer Torah!"],
+  ["2027-09-13", "Wedding anniversary of the Rebbe Rashab"],
+  ["2027-09-15", "Wedding anniversary of the Frierdiker Rebbe"],
+  ["2027-09-17", "Birthday of Yeshivas Tomchei Temimim Lubavitch"],
+  ["2027-09-20", "Birthday of the Baal Shem Tov & the Alter Rebbe"],
+  ["2027-10-01", "Birthday of the Tzemach Tzedek"],
+  ["2027-10-07", "Yahrzeit of Rebbetzin Chana"],
+  ["2027-10-14", "Yahrzeit of the Rebbe Maharash"],
+  ["2027-11-20", "Birthday of the Rebbe Rashab"],
+  ["2027-11-25", "Seforim: the appeal is overruled"],
+  ["2027-11-28", "Around Shabbos Mevorchim Kislev"],
+  ["2027-12-01", "Day the Rebbe went home after the heart attack"],
+  ["2027-12-02", "Seforim: the seforim return to 770"],
+  ["2027-12-09", "Birthday & yahrzeit of the Mitteler Rebbe"],
+  ["2027-12-10", "Liberation of the Mitteler Rebbe"],
+  ["2027-12-12", "Special Reshima about the Rebbe being the \"light\" in the Frierdiker Rebbe's home"],
+  ["2027-12-13", "Seforim: the Rebbe is exempted from testifying"],
+  ["2027-12-14", "Wedding anniversary of the Rebbe & Rebbetzin"],
+  ["2027-12-19", "Rosh Hashana of Chassidus"],
+  ["2027-12-20", "Second day of the Geulah"],
+  ["2028-01-04", "Didan Notzach - 40 Years"],
+  ["2029-09-10", "The next Hakhel year — begins Rosh Hashana"],
+];
 
 // ---------- Couleurs ----------
 const BG = Color.dynamic(new Color("#FFFFFF"), new Color("#1C1C1E"));
@@ -76,6 +123,13 @@ const parasha = await parashaFor(now);
 const sunset = d0.zm.find(z => z.n === "Shkiah");
 const hebDate = sunset && now >= sunset.at ? d1.heb : d0.heb;
 const upcoming = [...d0.zm, ...d1.zm].sort((a, b) => a.at - b.at).filter(z => z.at > now);
+// Prochain jour Chabad : après la chkia, le jour hébreu de demain a déjà commencé.
+const today = dayNumber(sunset && now >= sunset.at ? addDays(now, 1) : now);
+const nextDay = CHABAD_DAYS.map(([iso, name]) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return { name, left: Date.UTC(y, m - 1, d) / 86400000 - today };
+}).find(e => e.left >= 0);
+const whenText = e => e.left === 0 ? "Aujourd'hui" : e.left === 1 ? "Demain" : `Dans ${e.left} j`;
 const pageUrl = pageUrlFor(now);
 let pageImg = null;
 try { pageImg = await new Request(pageUrl).loadImage(); } catch (e) {}
@@ -100,6 +154,13 @@ function text(stack, s, size, weight = "regular", color = INK) {
   t.textColor = color; t.lineLimit = 1; t.minimumScaleFactor = 0.6;
   return t;
 }
+// Ligne du prochain jour Chabad : « Dans 7 j » en bleu, puis le nom du jour.
+function chabadRow(stack, size) {
+  if (!nextDay) return;
+  const r = stack.addStack(); r.centerAlignContent();
+  text(r, whenText(nextDay), size, "semibold", BLUE); r.addSpacer(5);
+  const t = text(r, nextDay.name, size, "regular", GRAY); t.minimumScaleFactor = 0.5;
+}
 function zmanRow(stack, z, first, short, nameWidth, size = 15) {
   const r = stack.addStack(); r.centerAlignContent();
   const n = r.addStack(); if (nameWidth) n.size = new Size(nameWidth, 0);
@@ -122,15 +183,17 @@ function addPage(stack, maxW, maxH) {
 if (family === "small") {
   const col = w.addStack(); col.layoutVertically();
   text(col, hebDate, 13); text(col, parasha || "—", 28, "medium"); text(col, CITY, 13, "regular", BLUE);
+  chabadRow(col, 11);
   col.addSpacer();
   upcoming.slice(0, 2).forEach((z, i) => zmanRow(col, z, i === 0, true, 70, 13));
 } else if (family === "large" || family === "extraLarge") {
   // En-tête compact sur 2 lignes, puis la page aussi grande que possible.
-  const HEAD = 50;
+  const HEAD = nextDay ? 66 : 50;
   const top = w.addStack(); top.size = new Size(WS.width - 2 * PAD - 4, HEAD); top.topAlignContent();
   const left = top.addStack(); left.layoutVertically();
   const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, 13); l1.addSpacer(8); text(l1, CITY, 13, "regular", BLUE);
   text(left, parasha || "—", 28, "medium");
+  chabadRow(left, 12);
   top.addSpacer();
   const right = top.addStack(); right.layoutVertically(); right.spacing = 3;
   upcoming.slice(0, 3).forEach((z, i) => zmanRow(right, z, i === 0, true, 62, 13));
@@ -145,6 +208,8 @@ if (family === "small") {
   const left = row.addStack(); left.layoutVertically();
   const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, 15); l1.addSpacer(10); text(l1, CITY, 15, "regular", BLUE);
   text(left, parasha || "—", 34, "medium");
+  left.addSpacer(2);
+  chabadRow(left, 12);
   left.addSpacer();
   upcoming.slice(0, 2).forEach((z, i) => zmanRow(left, z, i === 0, false, 128));
   row.addSpacer(8);
