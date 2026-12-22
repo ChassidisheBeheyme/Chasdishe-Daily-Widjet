@@ -24,14 +24,18 @@ De haut en bas :
 
 1. **Première ligne :** la date hébraïque (« 13 Tevet 5787 »), puis le jour et la date en hébreu (« יום רביעי, י״ג טבת ה׳תשפ״ז »), et la ville à droite, avec une épingle.
 2. **En dessous, deux colonnes :**
-   - **à gauche :** la paracha de la semaine en gros (« Vayechi »), puis le prochain jour Chabad, avec une pastille « J-6 · 19 Tevet » et le nom du jour en français ;
+   - **à gauche :** la paracha de la semaine en gros (« Vayechi »), puis son nom en hébreu, « פרשת ויחי », écrit en Ksav Chabad ;
    - **à droite :** les prochains zmanim, avec leur nom complet comme sur chabad.org (« Chatzot HaLailah », « Alot Hashachar »…) et l'heure.
-3. **Les shiourim du jour du Hayom Yom**, alignés à droite comme l'hébreu : le nom en bleu (חומש, תהלים, תניא) et le texte en entier à sa gauche.
-4. **La page de pitgamim du jour**, posée sur un fond gris clair arrondi. **La toucher** l'ouvre en grand, seule, pour la lire et zoomer.
+3. **Une carte gris clair, en deux parties :**
+   - **à gauche :** le prochain jour Chabad, avec une pastille « J-6 · 19 Tevet » et le nom du jour en français ;
+   - **à droite :** les shiourim du jour du Hayom Yom, alignés à droite comme l'hébreu : le nom en bleu (חומש, תהלים, תניא) et le texte en entier.
+4. **La page de pitgamim du jour.** **La toucher** l'ouvre en grand, seule, pour la lire et zoomer.
 
 **La mise en page suit la forme de la page du jour, sans jamais modifier l'image :**
 - **page courte et large :** il reste de la place, alors le widget affiche 4 ou 5 zmanim et met les shiourim en plus grand, sur un fond arrondi, sur toute la largeur ;
-- **page haute :** le widget reste compact (3 zmanim, les shiourim sous les zmanim) pour laisser le plus de hauteur à la page. La page est centrée sur son fond gris, comme une feuille sur un passe-partout : les côtés forment un cadre, pas un trou.
+- **page haute :** le widget reste compact (3 zmanim) pour laisser le plus de hauteur à la page. La page est un peu élargie (25 % au plus, le texte reste lisible), sur un fond dégradé bleu-violet.
+
+Tous les textes font au moins 11 points, comme le demande le guide Apple des widgets.
 
 En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 zmanim à gauche, la page à droite. Les shiourim ne s'affichent qu'en grande taille.
 
@@ -66,6 +70,7 @@ En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 
 | `hebreu/` | 550 pages de pitgamim, `001.png` à `550.png` |
 | `calendrier/jours-chabad.json` et `.txt` | les jours Chabad à venir, avec la date et le nom en français |
 | `calendrier/hayom-yom-shiourim.json` et `.txt` | les shiourim du Hayom Yom pour une année de 13 mois (383 jours) |
+| `paracha-ksav/` | le titre « פרשת … » de chaque paracha en Ksav Chabad (61 images) |
 | `captures/` | aperçus et captures du widget |
 
 Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, cadre décoratif retiré, recadrée au plus près du texte.
@@ -78,6 +83,10 @@ Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, c
 - **Jours Chabad** : inclus dans le script.
 - **Pitgamim** : les images du dossier `hebreu/`, par exemple
   `https://cdn.jsdelivr.net/gh/ChassidisheBeheyme/Chasdishe-Daily-Widjet@main/hebreu/001.png`
+
+## Police Ksav Chabad
+
+Le titre « פרשת … » est écrit avec la police **Ksav Chabad** de Levi Chyrek (OTZAR Fonts, https://fonts.otzar.io/font/ksavchabad). Sa licence permet de l'utiliser dans des images fixes, mais pas de diffuser le fichier de la police : le dépôt contient donc seulement les images des titres, pas la police.
 
 ## Installer le widget
 
