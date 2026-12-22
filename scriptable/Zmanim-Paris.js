@@ -204,7 +204,7 @@ if (family === "small") {
   // K = 1 sur un grand iPhone (widget de 364 points de large), plus petit sur les petits écrans.
   const K = WS.width / 364, F = n => Math.round(n * K * 2) / 2;
   const W = WS.width - 2 * PAD - 12;               // marge de sécurité : rien ne touche le bord droit
-  const ZS = F(13), TIME_W = Math.ceil(ZS * 3.3), RIGHT_W = Math.round(W * 0.5), LEFT_W = W - RIGHT_W - 6;
+  const ZS = F(14), TIME_W = Math.ceil(ZS * 3.3), RIGHT_W = Math.round(W * 0.55), LEFT_W = W - RIGHT_W - 6;
   // Hauteur de l'en-tête calculée pour que la ville et les 3 zmanim tiennent sans rétrécir.
   const HEAD = Math.ceil(F(12.5) * 1.3 + 3 * ZS * 1.3 + 3 * Math.round(2 * K) + 2), BADGE = Math.round(20 * K), GAP = 4;
   const top = w.addStack(); top.size = new Size(W, HEAD); top.topAlignContent();
