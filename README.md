@@ -16,6 +16,7 @@ Ce dépôt contient les images des pitgamim. Le widget lit chaque jour la page d
 - **Ce qu'il montre :**
   - en haut à gauche, la date hébraïque (par exemple « 11 Tevet 5787 ») et la ville ;
   - la paracha de la semaine en gros, du dimanche au samedi (par exemple « Vayechi ») ;
+  - juste en dessous, les shiourim du jour du Hayom Yom en hébreu (חומש, תהלים, תניא), en taille Large ;
   - les deux prochains zmanim (Ḥatsot, Minḥa Guedola, Chkia…), qui changent au fil de la journée ;
   - en haut à gauche, le prochain jour Chabad avec son compte à rebours : une pastille bleue « J-10 · 24 Tevet », puis le nom du jour en français ;
   - la page de pitgamim du jour : à droite en taille Medium, en grand sous l'en-tête en taille Large.
@@ -30,7 +31,7 @@ Les pitgamim sont rangés dans le dossier `hebreu/`.
 |---|---|
 | `hebreu/` | 550 pages, `001.png` à `550.png`, une page par jour |
 | `scriptable/Zmanim-Paris.js` | le script du widget pour l'app Scriptable |
-| `calendrier/` | les jours Chabad à venir (`jours-chabad.json` et `jours-chabad.txt`) |
+| `calendrier/` | les jours Chabad à venir (`jours-chabad.*`) et les shiourim du Hayom Yom pour une année de 13 mois (`hayom-yom-shiourim.*`) |
 | `captures/` | captures d'écran du widget |
 
 Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, cadre décoratif retiré, recadrée au plus près du texte.
@@ -46,6 +47,7 @@ Les pages viennent du PDF « פתגמים » : une image par page, fond blanc, c
 
 - Date hébraïque et zmanim (liste par défaut) : flux RSS de chabad.org pour Paris.
 - Paracha de la semaine : hebcal.com.
+- Shiourim du Hayom Yom : relevés dans les PDF « Année de 13 mois (Adar I et Adar II) », 383 jours. Le widget lit `calendrier/hayom-yom-shiourim.json`, le garde sur l'iPhone et ne le recharge qu'une fois par semaine. En année de 13 mois, il prend Adar I ou Adar II selon le mois ; en année simple, « Adar » prend les textes d'Adar II (celui de Pourim). Le 30 'Hechvan reprend le 29 ; le 30 Kislev n'a pas d'entrée.
 - Jours Chabad : relevés sur berel.me/ourdays (« All Chabad days »), du 19 Tevet 5787 au 5 Tevet 5788, plus l'année Hakhel 5790. Le jour commence la veille au soir, à la chkia de Paris.
 - Les deux prochains zmanim changent au fil de la journée.
 

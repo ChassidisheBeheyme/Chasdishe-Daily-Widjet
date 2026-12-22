@@ -109,7 +109,7 @@ async function zmanimFor(date) {
     zm.push({ n: name[1], s: name[2], at });
   }
   const hd = /<hebrew_date>\s*([^<,]+?) (\d+), (\d+)\s*<\/hebrew_date>/.exec(xml);
-  return { zm, heb: hd ? `${hd[2]} ${hd[1]} ${hd[3]}` : "" };
+  return { zm, heb: hd ? `${hd[2]} ${hd[1]} ${hd[3]}` : "", hMonth: hd ? hd[1].trim() : "", hDay: hd ? +hd[2] : 0 };
 }
 
 // Paracha de la semaine, depuis hebcal.com (le mot après « Parashat »).
@@ -120,12 +120,39 @@ async function parashaFor(date) {
   return ev ? ev.replace(/^Parashat /, "") : "";
 }
 
+// Shiourim du Hayom Yom (חומש, תהלים, תניא) du jour, depuis le dossier calendrier/ du dépôt.
+// Le fichier est gardé sur l'iPhone et relu au plus une fois par semaine : le widget marche aussi hors ligne.
+const SHIURIM_URL = "https://raw.githubusercontent.com/ChassidisheBeheyme/Chasdishe-Daily-Widjet/main/calendrier/hayom-yom-shiourim.json";
+const MONTH_KEYS = [
+  [/^tish/, "Tishrei"], [/^(mar)?ch?eshvan|^heshvan/, "Cheshvan"], [/^kislev/, "Kislev"], [/^teve[ts]/, "Tevet"],
+  [/^sh'?vat|^shevat/, "Shevat"], [/^adar (i|1)$/, "Adar I"], [/^adar( ii| 2)?$/, "Adar II"], [/^nis+an/, "Nissan"],
+  [/^iy+ar/, "Iyar"], [/^sivan/, "Sivan"], [/^tam+uz/, "Tammuz"], [/^(menachem )?av$/, "Av"], [/^elul/, "Elul"],
+];
+async function shiurimFor(month, day) {
+  const fm = FileManager.local();
+  const path = fm.joinPath(fm.documentsDirectory(), "hayom-yom-shiourim.json");
+  let data = null;
+  const fresh = fm.fileExists(path) && (Date.now() - fm.modificationDate(path).getTime()) < 7 * 86400000;
+  if (fresh) { try { data = JSON.parse(fm.readString(path)); } catch (e) {} }
+  if (!data) {
+    try { data = await new Request(SHIURIM_URL).loadJSON(); fm.writeString(path, JSON.stringify(data)); }
+    catch (e) { if (fm.fileExists(path)) { try { data = JSON.parse(fm.readString(path)); } catch (e2) {} } }
+  }
+  if (!data || !month) return null;
+  const m = (MONTH_KEYS.find(([re]) => re.test(month.toLowerCase())) || [])[1];
+  if (!m) return null;
+  return data[`${m} ${day}`] || (m === "Cheshvan" && day === 30 ? data["Cheshvan 29"] : null);
+}
+
 // ---------- Données ----------
 const now = new Date();
 const [d0, d1] = await Promise.all([zmanimFor(now), zmanimFor(addDays(now, 1))]);
 const parasha = await parashaFor(now);
 const sunset = d0.zm.find(z => z.n === "Shkiah");
-const hebDate = sunset && now >= sunset.at ? d1.heb : d0.heb;
+const hebDay = sunset && now >= sunset.at ? d1 : d0;
+const hebDate = hebDay.heb;
+let shiurim = null;
+try { shiurim = await shiurimFor(hebDay.hMonth, hebDay.hDay); } catch (e) {}
 const upcoming = [...d0.zm, ...d1.zm].sort((a, b) => a.at - b.at).filter(z => z.at > now);
 // Prochain jour Chabad : après la chkia, le jour hébreu de demain a déjà commencé.
 const today = dayNumber(sunset && now >= sunset.at ? addDays(now, 1) : now);
@@ -172,6 +199,18 @@ function chabadBadge(stack, size, nameBelow) {
   if (!nameBelow) line.addSpacer(6);
   const t = text(line, nextDay.name, size, "regular", GRAY); t.minimumScaleFactor = 0.5;
 }
+// Shiourim du jour, en hébreu, sous la paracha : une ligne chacun, juste une info (rien à toucher).
+function shiurimBlock(stack, size) {
+  if (!shiurim) return;
+  stack.addSpacer(2);
+  const box = stack.addStack(); box.layoutVertically(); box.spacing = 1;
+  [["חומש", shiurim.chumash], ["תהלים", shiurim.tehilim], ["תניא", shiurim.tanya]].forEach(([k, v]) => {
+    if (!v) return;
+    const r = box.addStack(); r.layoutHorizontally();
+    const t = r.addText(`${k}: ${v}`); t.font = Font.systemFont(size); t.textColor = GRAY; t.lineLimit = 1; t.minimumScaleFactor = 0.55;
+    r.addSpacer();
+  });
+}
 function zmanRow(stack, z, first, short, nameWidth, size = 15, timeWidth = 0) {
   const r = stack.addStack(); r.centerAlignContent();
   const n = r.addStack(); if (nameWidth) n.size = new Size(nameWidth, 0);
@@ -205,12 +244,16 @@ if (family === "small") {
   const K = WS.width / 364, F = n => Math.round(n * K * 2) / 2;
   const W = WS.width - 2 * PAD - 12;               // marge de sécurité : rien ne touche le bord droit
   const ZS = F(14), TIME_W = Math.ceil(ZS * 3.3), RIGHT_W = Math.round(W * 0.55), LEFT_W = W - RIGHT_W - 6;
-  // Hauteur de l'en-tête calculée pour que la ville et les 3 zmanim tiennent sans rétrécir.
-  const HEAD = Math.ceil(F(12.5) * 1.3 + 3 * ZS * 1.3 + 3 * Math.round(2 * K) + 2), BADGE = Math.round(20 * K), GAP = 4;
+  // Hauteur de l'en-tête : la plus grande des deux colonnes (à gauche date, paracha et shiourim,
+  // à droite la ville et les 3 zmanim), pour que rien ne rétrécisse.
+  const LEFT_H = F(13) * 1.3 + F(28) * 1.2 + (shiurim ? 3 * F(10.5) * 1.3 + 2 : 0);
+  const RIGHT_H = F(12.5) * 1.3 + 3 * ZS * 1.3 + 3 * Math.round(2 * K) + 2;
+  const HEAD = Math.ceil(Math.max(LEFT_H, RIGHT_H)), BADGE = Math.round(20 * K), GAP = 4;
   const top = w.addStack(); top.size = new Size(W, HEAD); top.topAlignContent();
   const left = top.addStack(); left.layoutVertically(); left.size = new Size(LEFT_W, HEAD);
   const l1 = left.addStack(); text(l1, hebDate, F(13)); l1.addSpacer();
   const l2 = left.addStack(); text(l2, parasha || "—", F(28), "medium"); l2.addSpacer();
+  shiurimBlock(left, F(10.5));
   left.addSpacer();
   top.addSpacer(6);
   const right = top.addStack(); right.layoutVertically(); right.spacing = Math.round(2 * K); right.size = new Size(RIGHT_W, 0);
