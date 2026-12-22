@@ -266,27 +266,24 @@ const shiurimLines = () => shiurim ? [["חומש", shiurim.chumash], ["תהלי�
 const linesNeeded = (str, size, width) => Math.min(2, Math.ceil(str.length * size * 0.5 / width));
 const shiurimParts = () => shiurim ? [["חומש", shiurim.chumash], ["תהלים", shiurim.tehilim], ["תניא", shiurim.tanya]]
   .filter(([, v]) => v) : [];
-// Shiourim, alignés à droite comme l'hébreu : le nom en bleu (חומש, תהלים, תניא), le texte en entier à sa gauche
-// (2 lignes si besoin). Avec un fond gris clair arrondi quand il y a la place (card = true).
-const LABEL_W = size => Math.ceil(size * 3.1);
-function shiurimCard(stack, size, width, card) {
+// Shiourim, alignés à droite comme l'hébreu : le nom en bleu (חומש, תהלים, תניא), puis le texte en entier à sa
+// gauche (jusqu'à 3 lignes). Le nom prend sa largeur naturelle : il n'est jamais coupé.
+const LABEL_W = size => Math.ceil(size * 2.9);      // estimation, seulement pour calculer les hauteurs
+function shiurimRows(stack, size, width) {
   const L = shiurimParts(); if (!L.length) return;
-  const box = stack.addStack(); box.layoutVertically(); box.spacing = card ? 3 : 1; box.size = new Size(width, 0);
-  if (card) { box.backgroundColor = CARD; box.cornerRadius = 10; box.setPadding(6, 10, 6, 10); }
+  const box = stack.addStack(); box.layoutVertically(); box.spacing = 3; box.size = new Size(width, 0);
   L.forEach(([k, v]) => {
     const r = box.addStack(); r.topAlignContent(); r.addSpacer();
     const t = r.addText(v); t.font = Font.systemFont(size); t.textColor = GRAY;
-    t.lineLimit = 2; t.minimumScaleFactor = 0.85; t.rightAlignText();
+    t.lineLimit = 3; t.minimumScaleFactor = 0.9; t.rightAlignText();
     r.addSpacer(5);
-    const lb = r.addStack(); lb.size = new Size(LABEL_W(size), 0); lb.addSpacer();
-    const l = lb.addText(k); l.font = Font.semiboldSystemFont(size); l.textColor = BLUE; l.lineLimit = 1;
+    const l = r.addText(k); l.font = Font.semiboldSystemFont(size); l.textColor = BLUE; l.lineLimit = 1;
   });
 }
-// Hauteur des shiourim (pour calculer la mise en page).
-function shiurimHeight(size, width, card) {
-  const tw = width - (card ? 20 : 0) - LABEL_W(size) - 5;
+function shiurimHeight(size, width) {
   const L = shiurimParts(); if (!L.length) return 0;
-  return L.reduce((h, [, v]) => h + linesNeeded(v, size, tw) * size * 1.25, 0) + (L.length - 1) * (card ? 3 : 1) + (card ? 12 : 0);
+  const tw = width - LABEL_W(size) - 5;
+  return L.reduce((h, [, v]) => h + Math.min(3, Math.ceil(v.length * size * 0.5 / tw)) * size * 1.25, 0) + (L.length - 1) * 3;
 }
 function zmanRow(stack, z, first, short, nameWidth, size = 15, timeWidth = 0) {
   const r = stack.addStack(); r.centerAlignContent();
@@ -304,9 +301,20 @@ function fitSize(img, maxW, maxH) {
   const wd = Math.min(maxW, maxH * a);
   return new Size(Math.floor(wd), Math.floor(wd / a));
 }
-function addPage(stack, maxW, maxH) {
+function addPage(stack, maxW, maxH, stretchMax = 1) {
   if (!pageImg) return;
-  const img = stack.addImage(pageImg); img.imageSize = fitSize(pageImg, maxW, maxH); img.cornerRadius = 6; img.applyFittingContentMode();
+  let sz = fitSize(pageImg, maxW, maxH), src = pageImg;
+  // Page haute : elle est limitée par la hauteur et laisserait de grands côtés vides. On l'élargit un peu
+  // (25 % au plus, le texte reste lisible) pour mieux remplir la largeur.
+  const k = Math.min(stretchMax, maxW / sz.width);
+  if (k > 1.02) {
+    const nw = Math.floor(sz.width * k), sc = Device.screenScale();
+    const c = new DrawContext(); c.size = new Size(Math.round(nw * sc), Math.round(sz.height * sc));
+    c.opaque = false; c.respectScreenScale = false;
+    c.drawImageInRect(pageImg, new Rect(0, 0, c.size.width, c.size.height));
+    src = c.getImage(); sz = new Size(nw, sz.height);
+  }
+  const img = stack.addImage(src); img.imageSize = sz; img.cornerRadius = 5;
 }
 
 if (family === "small") {
@@ -323,55 +331,79 @@ if (family === "small") {
   const ZS = F(14), TIME_W = Math.ceil(ZS * 3.3), RIGHT_W = Math.round(W * 0.55), LEFT_W = W - RIGHT_W - 6;
   // En-tête : 1re ligne sur toute la largeur (date, date en hébreu avec le jour, la ville à droite),
   // puis la paracha à gauche et les 3 zmanim à droite.
-  const ROW1 = Math.ceil(F(13) * 1.35), GAP = 4, AVAIL = WS.height - 2 * PAD;
-  // La page garde sa forme : sa hauteur naturelle sur toute la largeur. Les pages courtes laissent de la
-  // place : on la donne aux infos (plus de zmanim, shiourim plus grands sur un fond arrondi), pour qu'il
-  // n'y ait jamais de trou autour de la page. Les pages hautes gardent une mise en page compacte.
-  // La page est posée sur un fond gris clair arrondi (comme une feuille sur un passe-partout) : s'il reste
-  // de la place sur les côtés d'une page haute, c'est un cadre, pas un trou.
+  const ROW1 = Math.ceil(F(13) * 1.35), GAP = 5, AVAIL = WS.height - 2 * PAD;
+  // Guide Apple des widgets : texte de 11 points au moins, coins intérieurs accordés à ceux du widget.
+  const MIN = 11, R = Math.round(11 * K);
+  const S = n => Math.max(MIN, F(n));
+  // La page garde sa forme. Elle est posée sur un fond gris arrondi ; la place qui reste va aux infos.
   const MAT = Math.round(6 * K);
   const pageNat = pageImg ? (W - 2 * MAT) * pageImg.size.height / pageImg.size.width + 2 * MAT : 0;
-  const BS = F(11), BADGE = Math.round(20 * K), ZSP = Math.round(3 * K), ZROW = ZS * 1.3;
-  const nameLines = nextDay ? Math.min(3, Math.ceil(nextDay.name.length * BS * 0.5 / LEFT_W)) : 0;
-  const badgeH = nextDay ? GAP + BADGE + 2 + nameLines * BS * 1.25 : 0;
-  const plan = (nZ, ss, roomy) => {
-    const shi = shiurimHeight(ss, roomy ? W : RIGHT_W, roomy);
+  const ZSP = Math.round(3 * K), ZROW = ZS * 1.3;
+  const pHe = parashaHe(parasha);
+  // Carte grise : à gauche le prochain jour Chabad (sous la paracha), à droite les shiourim (sous les zmanim).
+  const CP = Math.round(9 * K), CL = LEFT_W - CP, CR = W - 2 * CP - CL - 6;
+  const plan = (nZ, ss, bs) => {
     const zH = nZ * ZROW + (nZ - 1) * ZSP;
-    const rightH = roomy ? zH : zH + (shi ? GAP + 2 + shi : 0);
-    const PS = Math.max(F(28), Math.min(F(36), Math.floor((rightH - badgeH - 2) / 1.2)));
-    const block = Math.ceil(Math.max(PS * 1.2 + badgeH, rightH)) + 2;
-    const info = ROW1 + GAP + block + (roomy && shi ? GAP + 2 + shi : 0);
-    return { nZ, ss, roomy, shi, PS, block, info };
+    const HE = S(15);
+    const leftMin = F(28) * 1.2 + (pHe ? HE * 1.3 : 0);
+    const PS = Math.max(F(28), Math.min(F(36), Math.floor((zH - (pHe ? HE * 1.3 : 0)) / 1.2)));
+    const block = Math.ceil(Math.max(zH, PS * 1.2 + (pHe ? HE * 1.3 : 0), leftMin)) + 2;
+    const nl = nextDay ? Math.min(3, Math.ceil(nextDay.name.length * bs * 0.5 / CL)) : 0;
+    const dayH = nextDay ? Math.round(20 * K) + 3 + nl * bs * 1.25 : 0;
+    const shi = shiurimHeight(ss, CR);
+    const card = (shi || dayH) ? Math.ceil(Math.max(shi, dayH)) + 2 * CP : 0;
+    const info = ROW1 + GAP + block + (card ? GAP + card : 0);
+    return { nZ, ss, bs, HE, PS, block, nl, card, info };
   };
-  const plans = [15, 14.5, 14, 13.5, 13, 12.5].map(n => plan(5, F(n), true)).concat([ plan(4, F(12), true), plan(3, F(12), true), plan(3, F(12), false), plan(3, F(11.5), false)]);
+  const plans = [];
+  [4, 3].forEach(nZ => [15, 14, 13.5, 13, 12.5, 12].forEach(n => plans.push(plan(nZ, S(n), S(n - 0.5)))));
+  plans.push(plan(3, MIN, MIN));
   const L = plans.find(p => p.info + GAP + pageNat <= AVAIL) || plans[plans.length - 1];
   const pageH = Math.max(40, Math.min(pageNat || AVAIL, AVAIL - L.info - GAP));
   // Ce qui reste (quelques points) est réparti entre les blocs, pas autour de la page.
-  const extra = Math.max(0, Math.floor((AVAIL - L.info - GAP - pageH) / (L.roomy && L.shi ? 3 : 2)));
+  const extra = Math.max(0, Math.floor((AVAIL - L.info - GAP - pageH) / 3));
 
   const r1 = w.addStack(); r1.size = new Size(W, ROW1); r1.centerAlignContent();
   text(r1, hebDate, F(13), "medium"); r1.addSpacer(8);
-  if (hebDateHe) { const he = text(r1, hebDateHe, F(12.5), "regular", GRAY); he.minimumScaleFactor = 0.7; }
+  if (hebDateHe) { const he = text(r1, hebDateHe, S(12.5), "regular", GRAY); he.minimumScaleFactor = 0.85; }
   r1.addSpacer();
   const pin = r1.addImage(SFSymbol.named("mappin.circle.fill").image); pin.imageSize = new Size(F(12), F(12)); pin.tintColor = BLUE;
-  r1.addSpacer(3); text(r1, CITY, F(12.5), "semibold", BLUE);
+  r1.addSpacer(3); text(r1, CITY, S(12.5), "semibold", BLUE);
   w.addSpacer(GAP + extra);
-  const top = w.addStack(); top.size = new Size(W, L.block); top.topAlignContent();
+  // Paracha (en lettres latines, puis en hébreu) à gauche, centrée en hauteur ; les zmanim à droite.
+  const top = w.addStack(); top.size = new Size(W, L.block); top.centerAlignContent();
   const left = top.addStack(); left.layoutVertically(); left.size = new Size(LEFT_W, L.block);
-  const l2 = left.addStack(); const pt = text(l2, parasha || "—", L.PS, "semibold"); pt.minimumScaleFactor = 0.55; l2.addSpacer();
   left.addSpacer();
-  if (nextDay) { const lb = left.addStack(); lb.size = new Size(LEFT_W, 0); chabadBadge(lb, BS, true, nameLines); lb.addSpacer(); }
+  const l2 = left.addStack(); const pt = text(l2, parasha || "—", L.PS, "semibold"); pt.minimumScaleFactor = 0.55; l2.addSpacer();
+  if (pHe) { const l3 = left.addStack(); const h = text(l3, `פרשת ${pHe}`, L.HE, "semibold", BLUE); h.minimumScaleFactor = 0.7; l3.addSpacer(); }
+  left.addSpacer();
   top.addSpacer(6);
   const right = top.addStack(); right.layoutVertically(); right.size = new Size(RIGHT_W, L.block);
+  right.addSpacer();
   const zb = right.addStack(); zb.layoutVertically(); zb.spacing = ZSP;
   upcoming.slice(0, L.nZ).forEach((z, i) => zmanRow(zb, z, i === 0, false, RIGHT_W - TIME_W - 4, ZS, TIME_W));
   right.addSpacer();
-  if (!L.roomy && L.shi) shiurimCard(right, L.ss, RIGHT_W, false);
-  if (L.roomy && L.shi) { w.addSpacer(GAP + 2 + extra); shiurimCard(w, L.ss, W, true); }
+  if (L.card) {
+    w.addSpacer(GAP + extra);
+    const card = w.addStack(); card.size = new Size(W, L.card); card.centerAlignContent();
+    card.backgroundColor = CARD; card.cornerRadius = R; card.setPadding(CP, CP, CP, CP);
+    const cl = card.addStack(); cl.layoutVertically(); cl.size = new Size(CL, 0);
+    if (nextDay) chabadBadge(cl, L.bs, true, L.nl);
+    card.addSpacer(3);
+    const sep = card.addStack(); sep.size = new Size(1, L.card - 2 * CP - 4); sep.backgroundColor = Color.dynamic(new Color("#000000", 0.08), new Color("#FFFFFF", 0.12));
+    card.addSpacer(2);
+    shiurimRows(card, L.ss, CR);
+  }
   w.addSpacer(GAP + extra);
   const row = w.addStack(); row.size = new Size(W, pageH); row.centerAlignContent();
-  if (pageImg) { row.backgroundColor = CARD; row.cornerRadius = 12; }
-  row.addSpacer(); addPage(row, W - 2 * MAT, pageH - 2 * MAT); row.addSpacer();
+  if (pageImg) {
+    // Fond de la page : un dégradé doux bleu-violet, aux couleurs de la pastille du jour Chabad.
+    const g = new LinearGradient(); g.locations = [0, 1];
+    g.colors = [Color.dynamic(new Color("#E6EEF9"), new Color("#1D2633")), Color.dynamic(new Color("#EEE7FA"), new Color("#261F35"))];
+    g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1);
+    row.backgroundGradient = g; row.cornerRadius = R;
+  }
+  row.addSpacer(); addPage(row, W - 2 * MAT, pageH - 2 * MAT, 1.25); row.addSpacer();
 } else {
   // Medium : infos à gauche, la page à droite sur toute la hauteur.
   const row = w.addStack(); row.centerAlignContent();
