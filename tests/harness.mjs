@@ -1,7 +1,10 @@
 // Fait tourner le vrai script Scriptable avec de fausses API qui enregistrent l'arbre du widget.
 import fs from 'fs';
-const REPO = '.';
-const SIZES = JSON.parse(fs.readFileSync('tests/sizes.json', 'utf8'));
+import { fileURLToPath } from 'url';
+import path from 'path';
+const TESTS = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(TESTS, '..');
+const SIZES = JSON.parse(fs.readFileSync(TESTS + '/sizes.json', 'utf8'));
 const opt = JSON.parse(process.argv[2] || '{}');   // {screen, page, part, now, family, part_open}
 const hex = c => c;
 class Col { constructor(h, a = 1) { this.h = h; this.a = a } static dynamic(l, d) { return l } static white() { return new Col('#FFFFFF') } static black() { return new Col('#000000') } }
@@ -44,7 +47,7 @@ globalThis.Request = class { constructor(u) { this.u = u } async loadString() { 
   async loadImage() { const f = this.u.split('/').pop(); const dir = this.u.includes('paracha-ksav') ? 'paracha-ksav' : 'hebreu'; const s = SIZES[f];
     if (!s) throw new Error('no image ' + f); return { src: `${REPO}/${dir}/${f}`, size: { width: s[0], height: s[1] } } }
   async load() { const f = this.u.split('/').pop(); return { bytes: fs.readFileSync(REPO + '/polices/' + f) } } };
-const files = { '/docs/OT Heilig.otf': { bytes: fs.readFileSync('polices-locales/OT Heilig.otf') } };
+const files = { '/docs/OT Heilig.otf': { bytes: fs.readFileSync(REPO + '/polices-locales/OT Heilig.otf') } };
 const FMX = () => ({ joinPath: (a, b) => a + '/' + b, documentsDirectory: () => '/docs', fileExists: p => p in files,
   writeString(p, s) { files[p] = s }, readString: p => files[p], modificationDate: () => new RD(NOW.getTime()), readImage: p => files[p], writeImage(p, i) { files[p] = i },
   write(p, d) { files[p] = d }, read: p => ({ toBase64String: () => files[p].bytes.toString('base64') }) });

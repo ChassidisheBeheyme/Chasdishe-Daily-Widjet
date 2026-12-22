@@ -6,7 +6,7 @@ Ce dépôt contient le script du widget, les images des pitgamim et les données
 
 ## Aperçu
 
-**Le pitgam du jour en texte, une section par partie** (grand widget, iPhone 12) :
+**Le grand widget, sur l'iPhone 12** : la date, la paracha, les zmanim en gros, le compte à rebours, puis le pitgam du jour en texte, une section par partie (page 3 : 3 parties, page 28 : 2 parties, page 420 : un seul texte) :
 
 <img src="captures/apercu-pitgamim-iphone12.png" width="900">
 
@@ -18,9 +18,9 @@ Ce dépôt contient le script du widget, les images des pitgamim et les données
 
 <img src="captures/apercu-vue-en-grand.png" width="900">
 
-**Les pages qui n'ont pas encore leur texte** s'affichent en image, et la mise en page suit leur forme :
+**Le widget moyen** : les infos à gauche, à droite une partie du pitgam (celle de l'heure), à la plus grande taille où elle tient :
 
-<img src="captures/apercu-formes-de-page.png" width="900">
+<img src="captures/apercu-widget-moyen.png" width="700">
 
 ## Ce que montre le widget (grande taille)
 
@@ -35,17 +35,18 @@ De haut en bas :
 
 Le pitgam est écrit en entier quand il tient en 11,5 points ou plus ; sinon le widget en montre au moins 85 %, à la plus grande taille possible (9 points au minimum), et le toucher l'ouvre en entier. Les autres textes font au moins 11 points, comme le demande le guide Apple des widgets.
 
-En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 zmanim à gauche, la page à droite. 
+En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 zmanim à gauche ; à droite, une partie du pitgam en texte (celle de l'heure), en entier quand elle tient en 10 points ou plus. 
 
 ## Le pitgam du jour en texte
 
-Les 550 pages du livre « פתגמים » sont en texte (`calendrier/pitgamim-texte.json`). Pour ces pages, le widget écrit le pitgam au lieu de montrer l'image :
+Les 550 pages du livre « פתגמים » sont en texte (`calendrier/pitgamim-texte.json`). Le widget écrit le pitgam en vrai texte (l'image de la page reste dans `hebreu/`, pour le lien « Voir la page du livre ») :
 
-- **1 partie :** elle est écrite seule, aussi grande que la place le permet.
+- **1 partie, ou un seul texte sans lettre :** il est écrit seul, sur toute la largeur, aussi grand que la place le permet.
 - **2 à 4 parties :** toutes s'affichent en même temps, **une section par partie**, séparées par un trait fin. La lettre (א., ב., ג.) est en bleu à droite.
 - **5 ou 6 parties :** une partie à la fois, avec une colonne de boutons ronds א ב ג ד ה ו à droite. Le bouton touché garde sa partie affichée (6 heures) ; sinon la partie change avec l'heure.
 - **La source** (par exemple « (ספה״ש תרצ״ז עמ׳ 212) ») est écrite sous sa partie, à la fin de la ligne, bien plus petite que le texte, comme dans le livre. Une partie sans source n'en a pas.
-- **Trop long pour la place :** la fin est remplacée par « … » (et « La suite › » pour une partie seule). Les parties courtes restent toujours entières.
+- **La taille :** le pitgam est écrit en entier s'il tient en 11,5 points ou plus ; sinon le widget en montre au moins 85 %, à la plus grande taille possible (9 points au minimum). La fin est alors remplacée par « … », et le toucher ouvre tout. Les parties courtes restent toujours entières.
+- **Les corrections :** l'iPhone relit le fichier des textes chaque jour ; une page corrigée sur GitHub s'affiche corrigée dès le lendemain.
 - **La vue en grand** (en touchant le pitgam) montre chaque partie en entier, une par écran : on glisse du doigt pour passer à la suivante (la première à droite, comme un livre en hébreu). Les points en bas montrent où l'on est. Elle s'adapte de l'iPhone SE à l'iPad.
 
 ### La police Heilig
@@ -59,14 +60,15 @@ Sans Heilig, mets `PIT_CHOICE = "frank"` en haut du script pour la police libre 
 
 ### Tailles et tests
 
-Toutes les tailles sont calculées pour l'écran de l'iPhone : le texte des pitgamim fait entre 9 et 18 points : la plus grande taille qui montre au moins 85 % du texte, jamais moins de 9 points, et la largeur de chaque lettre de la police (Heilig ou Frank Ruhl Libre) est relevée dans le script, pour savoir combien de lignes prend un texte.
+Toutes les tailles sont calculées pour l'écran de l'iPhone : le texte des pitgamim fait entre 9 et 18 points (13 en général), et la largeur de chaque lettre de la police (Heilig ou Frank Ruhl Libre) est relevée dans le script, pour savoir combien de lignes prend un texte.
 
 Le script a été testé dans un simulateur qui reproduit Scriptable et mesure chaque texte :
 - les 795 parties des 550 pages, sur les 5 tailles d'iPhone (largeurs 320, 375, 390, 414 et 430 points) ;
 - les 61 noms de paracha, doubles compris ;
-- chaque jour du 20 décembre 2026 au 31 décembre 2028, avec la vraie date hébraïque, la vraie paracha, le vrai jour Chabad et la vraie page du jour.
+- chaque jour du 20 décembre 2026 au 31 décembre 2028, avec la vraie date hébraïque, la vraie paracha, le vrai jour Chabad et la vraie page du jour ;
+- le widget moyen, avec les 550 pages, sur les 5 tailles d'iPhone.
 
-Résultat : aucun texte qui déborde. Seule limite : sur l'iPhone SE de 2016 (le plus étroit), 4 jours sur 2 ans, le pitgam n'a la place que pour 1 ligne avant « La suite ».
+Résultat : aucun texte qui déborde. Sur l'iPhone 12, 408 pages sur 550 s'affichent en entier et 539 montrent au moins 85 % du texte.
 
 ## Les nouveautés
 

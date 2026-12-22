@@ -1,8 +1,10 @@
 # Dessine l'arbre du widget (sortie de harness.mjs) en HTML, mesure les textes coupés, fait une capture.
 import json, subprocess, html, os, sys
-FONTS = '''@font-face{font-family:FRL;font-weight:400;src:url(file://./polices/FrankRuhlLibre-Regular.ttf)}
-@font-face{font-family:FRL;font-weight:700;src:url(file://./polices/FrankRuhlLibre-Bold.ttf)}
-@font-face{font-family:HEI;src:url(../polices-locales/OT%20Heilig.otf)}'''
+import os as _os
+TESTS = _os.path.dirname(_os.path.abspath(__file__)); REPO = _os.path.dirname(TESTS)
+FONTS = f'''@font-face{{font-family:FRL;font-weight:400;src:url(file://{REPO}/polices/FrankRuhlLibre-Regular.ttf)}}
+@font-face{{font-family:FRL;font-weight:700;src:url(file://{REPO}/polices/FrankRuhlLibre-Bold.ttf)}}
+@font-face{{font-family:HEI;src:url(file://{REPO}/polices-locales/OT%20Heilig.otf)}}'''
 SYS = "-apple-system,'SF Pro Text','Inter','Noto Sans Hebrew','DejaVu Sans',Arial,sans-serif"
 MONO = "'SF Mono',ui-monospace,'DejaVu Sans Mono',monospace"
 def col(c):

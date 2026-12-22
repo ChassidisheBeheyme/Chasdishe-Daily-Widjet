@@ -199,7 +199,7 @@ async function loadPitData() {
   const fm = FileManager.local();
   const path = fm.joinPath(fm.documentsDirectory(), "pitgamim-texte.json");
   let data = null;
-  const fresh = fm.fileExists(path) && (Date.now() - fm.modificationDate(path).getTime()) < 7 * 86400000;
+  const fresh = fm.fileExists(path) && (Date.now() - fm.modificationDate(path).getTime()) < 86400000;   // relu chaque jour : les corrections arrivent vite
   if (fresh) { try { data = JSON.parse(fm.readString(path)); } catch (e) {} }
   if (!data) {
     try { data = await new Request(TEXT_URL).loadJSON(); fm.writeString(path, JSON.stringify(data)); }
@@ -830,16 +830,56 @@ if (family === "small") {
     }
   } else { row.addSpacer(); addPage(row, W - 2 * MAT, pageH - 2 * MAT, 1.25); row.addSpacer(); }
 } else {
-  // Medium : infos à gauche, la page à droite sur toute la hauteur.
+  // Medium : infos à gauche ; à droite, le pitgam du jour en texte (une partie à la fois, celle de l'heure),
+  // ou la page en image si elle n'a pas de texte.
+  const W = WS.width - 2 * PAD - 4, H = WS.height - 2 * PAD;
+  const LW = pageText ? Math.round(W * 0.44) : 0, KM = Math.min(1, WS.width / 338), MS = n => Math.round(n * KM * 2) / 2;
   const row = w.addStack(); row.centerAlignContent();
-  const left = row.addStack(); left.layoutVertically();
-  chabadBadge(left, 11, true); left.addSpacer(4);
-  const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, 15); l1.addSpacer(10); text(l1, CITY, 15, "regular", BLUE);
-  text(left, parasha || "—", 30, "medium");
+  const left = row.addStack(); left.layoutVertically(); if (LW) left.size = new Size(LW, H);
+  if (!LW) { chabadBadge(left, 11, true); left.addSpacer(4); }
+  else if (nextDay) {
+    // À côté du texte, la place manque : la pastille seule (« J-6 · 19 Tevet »), alignée à gauche.
+    const pr = left.addStack(); pr.size = new Size(LW, 0); const pill = pr.addStack(); pill.cornerRadius = 7; pill.setPadding(3, 8, 3, 8);
+    const pg = new LinearGradient(); pg.colors = [new Color("#2F6DB0"), new Color("#6A4FD1")]; pg.locations = [0, 1];
+    pg.startPoint = new Point(0, 0); pg.endPoint = new Point(1, 1); pill.backgroundGradient = pg;
+    const plt = text(pill, `${whenText(nextDay)} · ${nextDay.heb}`, 11, "semibold", Color.white()); plt.minimumScaleFactor = 0.7;
+    pr.addSpacer(); left.addSpacer(5);
+  }
+  const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, LW ? MS(13) : 15); l1.addSpacer(LW ? 5 : 10); text(l1, CITY, LW ? MS(13) : 15, "regular", BLUE);
+  if (LW) { l1.size = new Size(LW, 0); l1.addSpacer(); }
+  const pr2 = left.addStack(); if (LW) pr2.size = new Size(LW, 0); text(pr2, parasha || "—", LW ? MS(26) : 30, "medium"); if (LW) pr2.addSpacer();
   left.addSpacer();
-  upcoming.slice(0, 2).forEach((z, i) => zmanRow(left, z, i === 0, false, 128));
+  upcoming.slice(0, 2).forEach((z, i) => LW ? zmanRow(left, z, i === 0, true, LW - Math.ceil(MS(14) * 3.3) - 4, MS(14), Math.ceil(MS(14) * 3.3)) : zmanRow(left, z, i === 0, false, 128));
   row.addSpacer(8);
-  addPage(row, 150, WS.height - 2 * PAD);
+  if (pageText) {
+    const it = pageText[ACTIVE - 1], PPm = 7, RW = W - LW - 8, tw = RW - 2 * PPm - (it.l ? 16 : 0), th = H - 2 * PPm;
+    const lh = PF ? PF.lh : 1.22;
+    const lines = (str, size) => String(str).split("\n").reduce((n, para) => {
+      const max = tw * 0.95, sp = charW(" ") * size; let k = 1, x = 0;
+      for (const word of para.split(" ")) { let ww = 0; for (const c of word) ww += charW(c) * size;
+        if (x && x + sp + ww > max) { k++; x = ww; } else x += (x ? sp : 0) + ww; }
+      return n + k; }, 0);
+    // La plus grande taille où la partie tient en entier (avec sa source) ; sinon 10 points, coupée par « … ».
+    const srcS = size => Math.max(7, Math.round(size * 0.72 * 2) / 2);
+    const srcH = size => it.s ? 3 + lines(it.s, srcS(size)) * srcS(size) * lh : 0;
+    let ts = 10, whole = false;
+    for (let z = 15; z >= 10; z -= 0.5) if (lines(it.t, z) * z * lh + srcH(z) <= th) { ts = z; whole = true; break; }
+    const panel = row.addStack(); panel.size = new Size(RW, H); panel.cornerRadius = 10; panel.setPadding(PPm, PPm, PPm, PPm);
+    const g = new LinearGradient(); g.locations = [0, 1];
+    g.colors = [Color.dynamic(new Color("#E6EEF9"), new Color("#1D2633")), Color.dynamic(new Color("#EEE7FA"), new Color("#261F35"))];
+    g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1); panel.backgroundGradient = g; panel.topAlignContent();
+    const col = panel.addStack(); col.layoutVertically(); col.size = new Size(tw, th);
+    col.addSpacer();
+    const r = col.addStack(); r.size = new Size(tw, 0); r.addSpacer();
+    const t = r.addText(it.t); t.font = pitFont(ts); t.textColor = INK; t.rightAlignText();
+    const showSrc = it.s && (whole || th - srcH(ts) >= 2 * ts * lh);
+    if (!whole) t.lineLimit = Math.max(1, Math.floor((th - (showSrc ? srcH(ts) : 0) - 2) / (ts * lh)));
+    if (showSrc) { col.addSpacer(3); const sr = col.addStack(); sr.size = new Size(tw, 0);
+      const st = sr.addText(it.s); st.font = pitFont(srcS(ts)); st.textColor = GRAY; st.lineLimit = 2; sr.addSpacer(); }
+    col.addSpacer();
+    if (it.l) { panel.addSpacer(4); const lb = panel.addStack(); lb.size = new Size(12, 0);
+      const l = lb.addText(it.l + "."); l.font = pitFont(Math.min(ts + 1, 15), true); l.textColor = BLUE; l.lineLimit = 1; }
+  } else addPage(row, 150, H);
 }
 
 // Toucher le widget : si la page a son texte, il s'ouvre en texte (carte qu'on fait glisser) ; sinon l'image de
