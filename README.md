@@ -14,12 +14,6 @@ Ce dépôt contient le script du widget, les images des pitgamim et les données
 
 <img src="captures/apercu-grand-3-tailles.png" width="900">
 
-Captures sur iPhone, avant les derniers ajouts :
-
-| Taille moyenne | Grande taille |
-|---|---|
-| <img src="captures/widget-moyen.png" width="300"> | <img src="captures/widget-grand.png" width="300"> |
-
 ## Ce que montre le widget (grande taille)
 
 De haut en bas :
