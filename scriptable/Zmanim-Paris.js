@@ -204,20 +204,23 @@ if (family === "small") {
   // K = 1 sur un grand iPhone (widget de 364 points de large), plus petit sur les petits écrans.
   const K = WS.width / 364, F = n => Math.round(n * K * 2) / 2;
   const W = WS.width - 2 * PAD - 12;               // marge de sécurité : rien ne touche le bord droit
-  const HEAD = Math.round(50 * K), BADGE = nextDay ? Math.round(20 * K) : 0, GAP = 4;
+  const HEAD = Math.round(50 * K), BADGE = Math.round(20 * K), GAP = 4;
   const ZS = F(11.5), TIME_W = Math.ceil(ZS * 3.4), RIGHT_W = Math.round(W * 0.5), LEFT_W = W - RIGHT_W - 6;
   const top = w.addStack(); top.size = new Size(W, HEAD); top.topAlignContent();
   const left = top.addStack(); left.layoutVertically(); left.size = new Size(LEFT_W, HEAD);
-  const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, F(13)); l1.addSpacer(6); text(l1, CITY, F(13), "regular", BLUE); l1.addSpacer();
+  const l1 = left.addStack(); text(l1, hebDate, F(13)); l1.addSpacer();
   const l2 = left.addStack(); text(l2, parasha || "—", F(28), "medium"); l2.addSpacer();
   left.addSpacer();
   top.addSpacer(6);
   const right = top.addStack(); right.layoutVertically(); right.spacing = Math.round(3 * K); right.size = new Size(RIGHT_W, HEAD);
   upcoming.slice(0, 3).forEach((z, i) => zmanRow(right, z, i === 0, false, RIGHT_W - TIME_W - 4, ZS, TIME_W));
   right.addSpacer();
-  if (nextDay) { w.addSpacer(GAP); const bd = w.addStack(); bd.size = new Size(W, BADGE); bd.centerAlignContent(); chabadBadge(bd, F(11), false); bd.addSpacer(); }
+  // Ligne sous l'en-tête : le prochain jour Chabad à gauche, la ville à droite.
   w.addSpacer(GAP);
-  const pageH = WS.height - 2 * PAD - HEAD - BADGE - (nextDay ? 2 : 1) * GAP;
+  const bd = w.addStack(); bd.size = new Size(W, BADGE); bd.centerAlignContent();
+  chabadBadge(bd, F(11), false); bd.addSpacer(); text(bd, CITY, F(12), "regular", BLUE);
+  w.addSpacer(GAP);
+  const pageH = WS.height - 2 * PAD - HEAD - BADGE - 2 * GAP;
   const row = w.addStack(); row.size = new Size(W, pageH); row.centerAlignContent();
   row.addSpacer(); addPage(row, W, pageH); row.addSpacer();
 } else {
