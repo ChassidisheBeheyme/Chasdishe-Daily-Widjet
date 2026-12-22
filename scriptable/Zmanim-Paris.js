@@ -175,7 +175,7 @@ function chabadBadge(stack, size, nameBelow) {
 function zmanRow(stack, z, first, short, nameWidth, size = 15, timeWidth = 0) {
   const r = stack.addStack(); r.centerAlignContent();
   const n = r.addStack(); if (nameWidth) n.size = new Size(nameWidth, 0);
-  const nt = text(n, short ? z.s : z.n, size, "regular", GRAY); nt.minimumScaleFactor = 0.5; n.addSpacer();
+  const nt = text(n, short ? z.s : z.n, size, "regular", GRAY); nt.minimumScaleFactor = 0.75; n.addSpacer();
   r.addSpacer(timeWidth ? 4 : 6);
   // L'heure a sa propre colonne de largeur fixe : elle n'est jamais coupée (« 00:… »).
   const c = timeWidth ? r.addStack() : r; if (timeWidth) { c.size = new Size(timeWidth, 0); c.addSpacer(); }
@@ -204,19 +204,20 @@ if (family === "small") {
   // K = 1 sur un grand iPhone (widget de 364 points de large), plus petit sur les petits écrans.
   const K = WS.width / 364, F = n => Math.round(n * K * 2) / 2;
   const W = WS.width - 2 * PAD - 12;               // marge de sécurité : rien ne touche le bord droit
-  const HEAD = Math.round(58 * K), BADGE = Math.round(20 * K), GAP = 4;
-  const ZS = F(11.5), TIME_W = Math.ceil(ZS * 3.4), RIGHT_W = Math.round(W * 0.5), LEFT_W = W - RIGHT_W - 6;
+  const ZS = F(13), TIME_W = Math.ceil(ZS * 3.3), RIGHT_W = Math.round(W * 0.5), LEFT_W = W - RIGHT_W - 6;
+  // Hauteur de l'en-tête calculée pour que la ville et les 3 zmanim tiennent sans rétrécir.
+  const HEAD = Math.ceil(F(12.5) * 1.3 + 3 * ZS * 1.3 + 3 * Math.round(2 * K) + 2), BADGE = Math.round(20 * K), GAP = 4;
   const top = w.addStack(); top.size = new Size(W, HEAD); top.topAlignContent();
   const left = top.addStack(); left.layoutVertically(); left.size = new Size(LEFT_W, HEAD);
   const l1 = left.addStack(); text(l1, hebDate, F(13)); l1.addSpacer();
   const l2 = left.addStack(); text(l2, parasha || "—", F(28), "medium"); l2.addSpacer();
   left.addSpacer();
   top.addSpacer(6);
-  const right = top.addStack(); right.layoutVertically(); right.spacing = Math.round(1.5 * K); right.size = new Size(RIGHT_W, HEAD);
+  const right = top.addStack(); right.layoutVertically(); right.spacing = Math.round(2 * K); right.size = new Size(RIGHT_W, 0);
   // En haut à droite, au-dessus des zmanim : la ville, en petit, avec une épingle.
   const loc = right.addStack(); loc.centerAlignContent(); loc.addSpacer();
-  const pin = loc.addImage(SFSymbol.named("mappin.and.ellipse").image); pin.imageSize = new Size(F(9), F(9)); pin.tintColor = BLUE;
-  loc.addSpacer(2); text(loc, CITY, F(10.5), "medium", BLUE);
+  const pin = loc.addImage(SFSymbol.named("mappin").image); pin.imageSize = new Size(F(11), F(11)); pin.tintColor = BLUE;
+  loc.addSpacer(3); text(loc, CITY, F(12.5), "medium", BLUE);
   upcoming.slice(0, 3).forEach((z, i) => zmanRow(right, z, i === 0, false, RIGHT_W - TIME_W - 4, ZS, TIME_W));
   right.addSpacer();
   // Ligne sous l'en-tête : le prochain jour Chabad.
