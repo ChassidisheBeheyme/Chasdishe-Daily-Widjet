@@ -175,8 +175,8 @@ function chabadBadge(stack, size, nameBelow) {
 function zmanRow(stack, z, first, short, nameWidth, size = 15, timeWidth = 0) {
   const r = stack.addStack(); r.centerAlignContent();
   const n = r.addStack(); if (nameWidth) n.size = new Size(nameWidth, 0);
-  text(n, short ? z.s : z.n, size, "regular", GRAY); n.addSpacer();
-  r.addSpacer(6);
+  const nt = text(n, short ? z.s : z.n, size, "regular", GRAY); nt.minimumScaleFactor = 0.5; n.addSpacer();
+  r.addSpacer(timeWidth ? 4 : 6);
   // L'heure a sa propre colonne de largeur fixe : elle n'est jamais coupée (« 00:… »).
   const c = timeWidth ? r.addStack() : r; if (timeWidth) { c.size = new Size(timeWidth, 0); c.addSpacer(); }
   const t = c.addText(hm(z.at)); t.textColor = INK; t.lineLimit = 1; t.minimumScaleFactor = 0.7;
@@ -200,21 +200,22 @@ if (family === "small") {
   col.addSpacer();
   upcoming.slice(0, 2).forEach((z, i) => zmanRow(col, z, i === 0, true, 70, 13));
 } else if (family === "large" || family === "extraLarge") {
-  // Tout a une taille fixe calculée d'après l'iPhone : en-tête collé en haut, ligne du jour Chabad,
-  // puis la page centrée dans toute la place qui reste.
-  const W = WS.width - 2 * PAD - 4;
-  const HEAD = 50, BADGE = nextDay ? 20 : 0, GAP = 4;
-  const TIME_W = 40, RIGHT_W = Math.round(W * 0.48), LEFT_W = W - RIGHT_W - 6;
+  // Tout est calculé d'après la taille du widget sur cet iPhone : polices, colonnes, page.
+  // K = 1 sur un grand iPhone (widget de 364 points de large), plus petit sur les petits écrans.
+  const K = WS.width / 364, F = n => Math.round(n * K * 2) / 2;
+  const W = WS.width - 2 * PAD - 12;               // marge de sécurité : rien ne touche le bord droit
+  const HEAD = Math.round(50 * K), BADGE = nextDay ? Math.round(20 * K) : 0, GAP = 4;
+  const ZS = F(11.5), TIME_W = Math.ceil(ZS * 3.4), RIGHT_W = Math.round(W * 0.5), LEFT_W = W - RIGHT_W - 6;
   const top = w.addStack(); top.size = new Size(W, HEAD); top.topAlignContent();
   const left = top.addStack(); left.layoutVertically(); left.size = new Size(LEFT_W, HEAD);
-  const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, 13); l1.addSpacer(6); text(l1, CITY, 13, "regular", BLUE); l1.addSpacer();
-  const l2 = left.addStack(); text(l2, parasha || "—", 28, "medium"); l2.addSpacer();
+  const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, F(13)); l1.addSpacer(6); text(l1, CITY, F(13), "regular", BLUE); l1.addSpacer();
+  const l2 = left.addStack(); text(l2, parasha || "—", F(28), "medium"); l2.addSpacer();
   left.addSpacer();
   top.addSpacer(6);
-  const right = top.addStack(); right.layoutVertically(); right.spacing = 3; right.size = new Size(RIGHT_W, HEAD);
-  upcoming.slice(0, 3).forEach((z, i) => zmanRow(right, z, i === 0, false, RIGHT_W - TIME_W - 6, 12, TIME_W));
+  const right = top.addStack(); right.layoutVertically(); right.spacing = Math.round(3 * K); right.size = new Size(RIGHT_W, HEAD);
+  upcoming.slice(0, 3).forEach((z, i) => zmanRow(right, z, i === 0, false, RIGHT_W - TIME_W - 4, ZS, TIME_W));
   right.addSpacer();
-  if (nextDay) { w.addSpacer(GAP); const bd = w.addStack(); bd.size = new Size(W, BADGE); bd.centerAlignContent(); chabadBadge(bd, 11, false); bd.addSpacer(); }
+  if (nextDay) { w.addSpacer(GAP); const bd = w.addStack(); bd.size = new Size(W, BADGE); bd.centerAlignContent(); chabadBadge(bd, F(11), false); bd.addSpacer(); }
   w.addSpacer(GAP);
   const pageH = WS.height - 2 * PAD - HEAD - BADGE - (nextDay ? 2 : 1) * GAP;
   const row = w.addStack(); row.size = new Size(W, pageH); row.centerAlignContent();
