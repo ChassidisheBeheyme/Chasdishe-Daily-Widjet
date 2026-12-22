@@ -54,16 +54,18 @@ Les pages 1 à 150 du livre « פתגמים » sont en texte (`calendrier/pitgam
 - **Trop long pour la place :** la fin est remplacée par « … » (et « La suite › » pour une partie seule). Les parties courtes restent toujours entières.
 - **La vue en grand** (en touchant le pitgam) montre chaque partie en entier, une par écran : on glisse du doigt pour passer à la suivante (la première à droite, comme un livre en hébreu). Les points en bas montrent où l'on est. Elle s'adapte de l'iPhone SE à l'iPad.
 
-### La police Frank Ruhl Libre
+### La police Heilig
 
-Le texte des pitgamim est en **Frank Ruhl Libre** (licence libre SIL OFL, fichiers dans `polices/`), une police classique qui a tous les signes du livre, yiddish compris.
+Le texte des pitgamim est écrit en **Heilig** (OT Heilig, de Levi Chyrek, OTZAR Fonts, https://fonts.otzar.io/font/heilig), le caractère des Likoutei Si'hot. Sa licence permet de l'installer sur 3 appareils au plus, mais pas de diffuser le fichier : **la police n'est donc pas dans ce dépôt**, chacun met la sienne sur son iPhone.
 
-- **La vue en grand** l'utilise toujours : elle la télécharge une fois et la garde.
-- **Le widget** ne peut l'utiliser que si elle est **installée sur l'iPhone** : télécharge `polices/FrankRuhlLibre-Regular.ttf` et `polices/FrankRuhlLibre-Bold.ttf`, puis installe-les avec une app d'installation de polices (par exemple Fontcase ou iFont). Sans elle, mets `PIT_FONT = ""` en haut du script : le widget prend alors la police normale de l'iPhone.
+1. **Pour le widget :** installe le fichier `OT Heilig.otf` sur l'iPhone avec une app d'installation de polices (par exemple Fontcase ou iFont).
+2. **Pour la vue en grand :** copie le même fichier, nommé exactement `OT Heilig.otf`, dans iCloud Drive › Scriptable (ou Sur mon iPhone › Scriptable).
+
+Sans Heilig, mets `PIT_CHOICE = "frank"` en haut du script pour la police libre **Frank Ruhl Libre** (dans `polices/`, licence SIL OFL), ou `PIT_CHOICE = ""` pour la police normale de l'iPhone.
 
 ### Tailles et tests
 
-Toutes les tailles sont calculées pour l'écran de l'iPhone : le texte des pitgamim fait entre 11 et 18 points (11 points est le minimum demandé par le guide Apple des widgets), et la largeur de chaque lettre de Frank Ruhl Libre est relevée dans la police, pour savoir combien de lignes prend un texte.
+Toutes les tailles sont calculées pour l'écran de l'iPhone : le texte des pitgamim fait entre 11 et 18 points (11 points est le minimum demandé par le guide Apple des widgets), et la largeur de chaque lettre de la police (Heilig ou Frank Ruhl Libre) est relevée dans le script, pour savoir combien de lignes prend un texte.
 
 Le script a été testé dans un simulateur qui reproduit Scriptable et mesure chaque texte :
 - les 329 parties des 150 pages, sur les 5 tailles d'iPhone (largeurs 320, 375, 390, 414 et 430 points) ;

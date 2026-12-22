@@ -1,7 +1,8 @@
 # Dessine l'arbre du widget (sortie de harness.mjs) en HTML, mesure les textes coupés, fait une capture.
 import json, subprocess, html, os, sys
 FONTS = '''@font-face{font-family:FRL;font-weight:400;src:url(file://./polices/FrankRuhlLibre-Regular.ttf)}
-@font-face{font-family:FRL;font-weight:700;src:url(file://./polices/FrankRuhlLibre-Bold.ttf)}'''
+@font-face{font-family:FRL;font-weight:700;src:url(file://./polices/FrankRuhlLibre-Bold.ttf)}
+@font-face{font-family:HEI;src:url(../polices-locales/OT%20Heilig.otf)}'''
 SYS = "-apple-system,'SF Pro Text','Inter','Noto Sans Hebrew','DejaVu Sans',Arial,sans-serif"
 MONO = "'SF Mono',ui-monospace,'DejaVu Sans Mono',monospace"
 def col(c):
@@ -13,9 +14,11 @@ def grad(g):
     import math; ang = math.degrees(math.atan2(ep['x']-sp['x'], -(ep['y']-sp['y'])))
     return f"linear-gradient({ang:.0f}deg,{','.join(cs)})"
 def font(f):
-    fam = 'FRL,serif' if f.get('name') and 'FrankRuhl' in f['name'] else (MONO if f.get('mono') else SYS)
-    w = 700 if f.get('name') and 'Bold' in f['name'] else f.get('w', 400)
-    return f"font:{w} {f['size']}px/{(1.3 if f['size'] > 11.25 else 1.15) if fam.startswith('FRL') else 1.2} {fam}"
+    nm = f.get('name') or ''
+    fam = 'FRL,serif' if 'FrankRuhl' in nm else ('HEI,serif' if 'Heilig' in nm else (MONO if f.get('mono') else SYS))
+    w = 700 if 'Bold' in nm else (400 if 'Heilig' in nm else f.get('w', 400))
+    lh = 1.3 if fam.startswith('FRL') else (1.11 if fam.startswith('HEI') else 1.2)
+    return f"font:{w} {f['size']}px/{lh} {fam}"
 def node(n, parent_dir):
     k = n['kind']
     if k == 'spacer':

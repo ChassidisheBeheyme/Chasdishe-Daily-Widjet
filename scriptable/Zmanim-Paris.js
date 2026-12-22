@@ -152,29 +152,48 @@ async function shiurimFor(month, day) {
 // Quand la page du jour a son texte, le widget l'écrit en vrai texte, à la taille qui remplit la place ;
 // sinon il montre l'image de la page, comme avant. Gardé sur l'iPhone, relu au plus une fois par semaine.
 const TEXT_URL = "https://raw.githubusercontent.com/ChassidisheBeheyme/Chasdishe-Daily-Widjet/main/calendrier/pitgamim-texte.json";
-// Police des pitgamim : Frank Ruhl Libre (licence libre OFL, dossier polices/ du dépôt). Pour le widget, elle doit
-// être installée sur l'iPhone (voir le README) ; sinon, mettre PIT_FONT = "" pour la police normale de l'iPhone.
-// La vue en grand (en touchant le pitgam) l'utilise toujours : elle la télécharge une fois et la garde.
-const PIT_FONT = "FrankRuhlLibre-Regular", PIT_FONT_BOLD = "FrankRuhlLibre-Bold";
-// Largeur de chaque signe dans Frank Ruhl Libre, en fois la taille (relevée dans la police) : on sait ainsi
-// combien de lignes prend un pitgam, sans le dessiner. Les voyelles (פַּתַח, קָמַץ, דָּגֵשׁ…) ne prennent pas de place.
-const FRL_W = {"ִֶַָּ": 0.0, "׳": 0.17, "ן": 0.23, " ": 0.24, "ז": 0.25, ",": 0.26, ";י": 0.27, "!.:ו": 0.28, "[]": 0.29, "/־״": 0.32, "()נ": 0.33, "ג": 0.34, "–": 0.39, "”„": 0.41, "ץ": 0.43, "ד": 0.45, "1?ע": 0.47, "בךכףצר": 0.48, "ל": 0.49, "ק": 0.5, "ספ": 0.51, "7": 0.52, "58אהט": 0.53, "4םמ": 0.54, "23=ח": 0.55, "069": 0.56, "ת": 0.57, "ש": 0.61};
-const PIT_WIDTH = {}; for (const [k, v] of Object.entries(FRL_W)) for (const c of k) PIT_WIDTH[c] = v;
-const charW = c => PIT_FONT ? (PIT_WIDTH[c] ?? 0.5) : 0.48;
-const pitFont = (size, bold = false) => PIT_FONT ? new Font(bold ? PIT_FONT_BOLD : PIT_FONT, size)
+// Police des pitgamim. Par défaut Heilig (OT Heilig, de Levi Chyrek, OTZAR Fonts : le caractère des Likoutei
+// Si'hot). Sa licence permet de l'installer sur 3 appareils au plus, mais pas de la diffuser : elle n'est donc pas
+// dans ce dépôt, chacun l'installe sur son iPhone (voir le README). Autres choix :
+//   PIT_CHOICE = "frank" → Frank Ruhl Libre (licence libre, dans polices/) ;  PIT_CHOICE = "" → police de l'iPhone.
+const PIT_CHOICE = "heilig";
+const PIT_FONTS = {
+  heilig: { name: "OTHeilig", bold: "OTHeilig", lh: 1.11, file: "OT Heilig.otf", url: null,
+    w: {"ִֶַָּ": 0.0, ".׳": 0.2, ",;": 0.23, "()": 0.25, "[": 0.27, "!": 0.28, "/:": 0.3, "זי": 0.31, "ן": 0.32, "ו": 0.33, " ": 0.34, "]": 0.35, "נ": 0.37, "־״”": 0.38, "?": 0.4, "1ג„": 0.41, "3": 0.44, "24569": 0.45, "078=": 0.46, "בדלר": 0.48, "כצ": 0.49, "ספ": 0.5, "ף": 0.51, "ק": 0.52, "חךץ": 0.53, "אםע": 0.54, "הטמ": 0.55, "ת": 0.56, "ש": 0.65, "–": 0.66} },
+  frank: { name: "FrankRuhlLibre-Regular", bold: "FrankRuhlLibre-Bold", lh: 1.3, file: "FrankRuhlLibre-Regular.ttf",
+    url: "https://raw.githubusercontent.com/ChassidisheBeheyme/Chasdishe-Daily-Widjet/main/polices/",
+    w: {"ִֶַָּ": 0.0, "׳": 0.17, "ן": 0.23, " ": 0.24, "ז": 0.25, ",": 0.26, ";י": 0.27, "!.:ו": 0.28, "[]": 0.29, "/־״": 0.32, "()נ": 0.33, "ג": 0.34, "–": 0.39, "”„": 0.41, "ץ": 0.43, "ד": 0.45, "1?ע": 0.47, "בךכףצר": 0.48, "ל": 0.49, "ק": 0.5, "ספ": 0.51, "7": 0.52, "58אהט": 0.53, "4םמ": 0.54, "23=ח": 0.55, "069": 0.56, "ת": 0.57, "ש": 0.61} },
+};
+const PF = PIT_FONTS[PIT_CHOICE] || null;
+const PIT_FONT = PF ? PF.name : "";
+const pitFont = (size, bold = false) => PF ? new Font(bold ? PF.bold : PF.name, size)
   : (bold ? Font.boldSystemFont(size) : Font.systemFont(size));
-const FONT_URL = "https://raw.githubusercontent.com/ChassidisheBeheyme/Chasdishe-Daily-Widjet/main/polices/";
+// Vue en grand : la police est lue sur l'iPhone, dans le dossier de Scriptable (iCloud Drive › Scriptable, ou
+// « Sur mon iPhone » › Scriptable) ; Frank Ruhl Libre, libre, peut aussi être téléchargée depuis le dépôt.
 async function pitFontCSS() {
-  const fm = FileManager.local(); let css = "";
-  for (const [file, weight] of [["FrankRuhlLibre-Regular.ttf", 400], ["FrankRuhlLibre-Bold.ttf", 700]]) {
+  const css = [];
+  for (const fm of [(() => { try { return FileManager.iCloud(); } catch (e) { return null; } })(), FileManager.local()]) {
+    if (!fm || !PF) continue;
     try {
-      const path = fm.joinPath(fm.documentsDirectory(), file);
-      if (!fm.fileExists(path)) fm.write(path, await new Request(FONT_URL + file).load());
-      css += `@font-face{font-family:PIT;font-weight:${weight};src:url(data:font/ttf;base64,${fm.read(path).toBase64String()})}`;
+      const path = fm.joinPath(fm.documentsDirectory(), PF.file);
+      if (!fm.fileExists(path) && PF.url) fm.write(path, await new Request(PF.url + PF.file).load());
+      if (fm.fileExists(path)) {
+        if (fm.isFileStoredIniCloud && fm.isFileStoredIniCloud(path) && fm.downloadFileFromiCloud) await fm.downloadFileFromiCloud(path);
+        const type = /\.otf$/i.test(PF.file) ? "opentype" : "truetype";
+        css.push(`@font-face{font-family:PIT;src:url(data:font/${type === "opentype" ? "otf" : "ttf"};base64,${fm.read(path).toBase64String()}) format("${type}")}`);
+        break;
+      }
     } catch (e) {}
   }
-  return css;
+  // Police installée sur l'iPhone, en secours.
+  if (!css.length && PF) css.push(`@font-face{font-family:PIT;src:local("${PF.name}")}`);
+  return css.join("");
 }
+// Largeur de chaque signe dans la police choisie, en fois la taille (relevée dans la police) : on sait ainsi
+// combien de lignes prend un pitgam, sans le dessiner. Les voyelles (פַּתַח, קָמַץ, דָּגֵשׁ…) ne prennent pas de place.
+const FRL_W = PF ? PF.w : {};
+const PIT_WIDTH = {}; for (const [k, v] of Object.entries(FRL_W)) for (const c of k) PIT_WIDTH[c] = v;
+const charW = c => PF ? (PIT_WIDTH[c] ?? 0.5) : 0.48;
 async function pageTextFor(n) {
   const fm = FileManager.local();
   const path = fm.joinPath(fm.documentsDirectory(), "pitgamim-texte.json");
@@ -315,7 +334,7 @@ a{display:block;text-align:center;color:var(--blue);font-size:16px;padding:8px 0
 @media (min-height:721px){.t{line-height:1.62}}
 @media (min-width:768px){.slide{padding:10px 32px 14px}.card{max-width:680px;margin:0 auto;padding:34px 38px 28px}.t{font-size:27px}.l{font-size:40px}h1{font-size:26px}}
 @media (orientation:landscape) and (max-height:500px){header{padding-top:10px}.hint{display:none}.t{font-size:19px;line-height:1.45}.l{font-size:26px;margin-bottom:6px}}</style></head><body>
-<header><h1>פתגמים · עמוד ${pageNum}</h1><span id="n"></span></header>${pageText[0].h ? `<div class="sub">${esc(pageText[0].h)}</div>` : ""}
+<header><h1>פתגמים · עמוד ${pageNum}</h1><span id="n" dir="ltr"></span></header>${pageText[0].h ? `<div class="sub">${esc(pageText[0].h)}</div>` : ""}
 <div class="track" id="tr">${pageText.map((it, i) => `<section class="slide" id="p${i + 1}"><div class="card"><div class="l">${esc(it.l)}.</div><div class="t">${esc(it.t)}</div>${it.s ? `<div class="s">${esc(it.s)}</div>` : ""}</div></section>`).join("")}</div>
 <div class="dots" id="d">${pageText.map((it, i) => `<b data-i="${i + 1}"></b>`).join("")}</div>
 ${pageText.length > 1 ? `<div class="hint">Glisse pour passer au pitgam suivant</div>` : ""}
@@ -548,7 +567,7 @@ if (family === "small") {
     }
     return n + lines;
   }, 0);
-  const LH = PIT_FONT ? 1.3 : 1.22;                  // hauteur d'une ligne (celle de la police), en fois la taille
+  const LH = PF ? PF.lh : 1.22;                      // hauteur d'une ligne (celle de la police), en fois la taille
   // Source : bien plus petite que le texte (environ 70 %, 10 points au moins), comme dans le livre.
   const SRC_MIN = 10;
   const srcSize = ts => Math.max(SRC_MIN, Math.round(ts * 0.72 * 2) / 2);

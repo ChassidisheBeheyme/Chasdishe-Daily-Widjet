@@ -8,3 +8,4 @@ Un simulateur qui fait tourner le vrai script Scriptable (`scriptable/Zmanim-Par
 - `python3 tests/stress2.py` : chaque page, avec la partie affichée par défaut ;
 - `python3 tests/stress3.py` : les 61 noms de paracha ;
 - `python3 tests/stress_year.py` : chaque jour du 20/12/2026 au 31/12/2028 (vraie date hébraïque, paracha, jour Chabad, page du jour ; données dans `year.json`, calculées avec pyluach).
+- La police Heilig n'est pas dans le dépôt : pour les tests, mets ta copie dans `polices-locales/OT Heilig.otf` (ce dossier est ignoré par git).

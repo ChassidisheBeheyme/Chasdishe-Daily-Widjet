@@ -45,10 +45,11 @@ globalThis.Request = class { constructor(u) { this.u = u } async loadString() { 
   async loadImage() { const f = this.u.split('/').pop(); const dir = this.u.includes('paracha-ksav') ? 'paracha-ksav' : 'hebreu'; const s = SIZES[f];
     if (!s) throw new Error('no image ' + f); return { src: `${REPO}/${dir}/${f}`, size: { width: s[0], height: s[1] } } }
   async load() { const f = this.u.split('/').pop(); return { bytes: fs.readFileSync(REPO + '/polices/' + f) } } };
-const files = {};
-globalThis.FileManager = { local: () => ({ joinPath: (a, b) => a + '/' + b, documentsDirectory: () => '/docs', fileExists: p => p in files,
+const files = { '/docs/OT Heilig.otf': { bytes: fs.readFileSync('polices-locales/OT Heilig.otf') } };
+const FMX = () => ({ joinPath: (a, b) => a + '/' + b, documentsDirectory: () => '/docs', fileExists: p => p in files,
   writeString(p, s) { files[p] = s }, readString: p => files[p], modificationDate: () => new RD(NOW.getTime()), readImage: p => files[p], writeImage(p, i) { files[p] = i },
-  write(p, d) { files[p] = d }, read: p => ({ toBase64String: () => files[p].bytes.toString('base64') }) }) };
+  write(p, d) { files[p] = d }, read: p => ({ toBase64String: () => files[p].bytes.toString('base64') }) });
+globalThis.FileManager = { local: FMX, iCloud: FMX };
 const KC = { 'zmanim-paris-pitgam-seed': '12345' };
 if (opt.part) KC['zmanim-paris-part'] = JSON.stringify({ page: opt.page, part: opt.part, at: NOW.getTime() });
 globalThis.Keychain = { contains: k => k in KC, get: k => KC[k], set: (k, v) => { KC[k] = v } };
