@@ -10,7 +10,11 @@ Ce dépôt contient le script du widget, les images des pitgamim et les données
 
 <img src="captures/apercu-grand-iphone12.png" width="360">
 
-**Le même widget sur trois tailles d'iPhone** : tout s'adapte à l'écran.
+**La mise en page s'adapte à la page du jour** : les pages n'ont pas toutes la même forme (certaines courtes et larges, d'autres hautes).
+
+<img src="captures/apercu-formes-de-page.png" width="900">
+
+**Le même widget sur trois tailles d'iPhone** : tout s'adapte aussi à l'écran.
 
 <img src="captures/apercu-grand-3-tailles.png" width="900">
 
@@ -19,12 +23,15 @@ Ce dépôt contient le script du widget, les images des pitgamim et les données
 De haut en bas :
 
 1. **Première ligne :** la date hébraïque (« 13 Tevet 5787 »), puis le jour et la date en hébreu (« יום רביעי, י״ג טבת ה׳תשפ״ז »), et la ville à droite, avec une épingle.
-2. **En dessous, deux colonnes qui remplissent toute la place :**
+2. **En dessous, deux colonnes :**
    - **à gauche :** la paracha de la semaine en gros (« Vayechi »), puis le prochain jour Chabad, avec une pastille « J-6 · 19 Tevet » et le nom du jour en français ;
-   - **à droite :** les 3 prochains zmanim, avec leur nom complet comme sur chabad.org (« Chatzot HaLailah », « Alot Hashachar »…) et l'heure, puis les shiourim du jour du Hayom Yom (חומש, תהלים, תניא), alignés à droite comme l'hébreu.
-3. **La page de pitgamim du jour** prend toute la hauteur qui reste. **La toucher** l'ouvre en grand, seule, pour la lire et zoomer.
+   - **à droite :** les prochains zmanim, avec leur nom complet comme sur chabad.org (« Chatzot HaLailah », « Alot Hashachar »…) et l'heure.
+3. **Les shiourim du jour du Hayom Yom**, alignés à droite comme l'hébreu : le nom en bleu (חומש, תהלים, תניא) et le texte en entier à sa gauche.
+4. **La page de pitgamim du jour**, posée sur un fond gris clair arrondi. **La toucher** l'ouvre en grand, seule, pour la lire et zoomer.
 
-La taille de la paracha s'ajuste pour qu'il n'y ait pas de trou dans la colonne de gauche.
+**La mise en page suit la forme de la page du jour, sans jamais modifier l'image :**
+- **page courte et large :** il reste de la place, alors le widget affiche 4 ou 5 zmanim et met les shiourim en plus grand, sur un fond arrondi, sur toute la largeur ;
+- **page haute :** le widget reste compact (3 zmanim, les shiourim sous les zmanim) pour laisser le plus de hauteur à la page. La page est centrée sur son fond gris, comme une feuille sur un passe-partout : les côtés forment un cadre, pas un trou.
 
 En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 zmanim à gauche, la page à droite. Les shiourim ne s'affichent qu'en grande taille.
 
@@ -47,7 +54,7 @@ En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 
   Les תהלים et le תניא restent ceux du Hayom Yom, selon la date hébraïque. Les semaines sans paracha (fêtes), le widget garde le texte du Hayom Yom.
 - **Le jour commence à la chkia.** Après la chkia de Paris, tout passe au jour hébreu suivant : la date, le jour de la semaine, la paracha, les shiourim et le compte à rebours. Mardi soir, c'est déjà mercredi (יום רביעי).
 - **Adar.** Une année de 13 mois, le widget prend Adar I ou Adar II selon le mois. Une année simple, « Adar » prend les textes d'Adar II (celui de Pourim). Le 30 'Hechvan reprend le 29 ; le 30 Kislev n'a pas de shiourim.
-- **Nouvelle mise en page, sans espace vide.** La ville est en haut à droite. Le prochain jour Chabad est sous la paracha, et les shiourim sont sous les zmanim. Les zmanim ont leur nom en entier, avec l'heure dans une colonne réservée, jamais coupée. Les shiourim sont écrits en entier, sur 2 lignes si besoin. La page de pitgamim gagne de la hauteur.
+- **Nouvelle mise en page, sans espace vide.** Elle s'adapte à la forme de la page du jour (voir plus haut). La ville est en haut à droite. Le prochain jour Chabad est sous la paracha. Les zmanim ont leur nom en entier, avec l'heure dans une colonne réservée, jamais coupée. Les shiourim sont écrits en entier, sur 2 lignes si besoin. La page de pitgamim gagne de la hauteur.
 - **Responsive.** Les polices, les colonnes et la page sont calculées d'après la taille du widget de chaque iPhone, du SE au Pro Max.
 - **Une page au hasard pour chacun.** Chaque iPhone tire son propre ordre des 550 pages au premier lancement : deux personnes n'ont pas la même page le même jour. Une page reste la même toute la journée, et aucune ne revient avant que les 550 soient passées.
 
@@ -103,7 +110,7 @@ Télécharge **Scriptable** depuis l'App Store (gratuit).
 2. Ajoute l'action **Exécuter le script** (Scriptable) et choisis **Zmanim Paris**.
 
 ### Mettre à jour le script
-Quand le script change ici :
+Quand le script change ici (attends 5 minutes après une mise à jour : GitHub met un peu de temps à servir la nouvelle version) :
 1. Rouvre le lien de l'étape 2 et copie tout le texte.
 2. Dans Scriptable, ouvre **Zmanim Paris**, sélectionne tout le texte et colle le nouveau à la place.
 3. Touche **Terminé**. Le widget se met à jour à son prochain rafraîchissement.
