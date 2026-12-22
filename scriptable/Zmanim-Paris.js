@@ -359,9 +359,9 @@ if (family === "small") {
   const plan = (nZ, ss, bs) => {
     const zH = nZ * ZROW + (nZ - 1) * ZSP;
     const HE = S(15);
-    const leftMin = F(28) * 1.2 + (pHe ? HE * 2 : 0);
-    const PS = Math.max(F(28), Math.min(F(36), Math.floor((zH - (pHe ? HE * 2 : 0)) / 1.2)));
-    const block = Math.ceil(Math.max(zH, PS * 1.2 + (pHe ? HE * 2 : 0), leftMin)) + 2;
+    const leftMin = F(28) * 1.2 + (pHe ? HE * 2.4 : 0);
+    const PS = Math.max(F(28), Math.min(F(36), Math.floor((zH - (pHe ? HE * 2.4 : 0)) / 1.2)));
+    const block = Math.ceil(Math.max(zH, PS * 1.2 + (pHe ? HE * 2.4 : 0), leftMin)) + 2;
     const nl = nextDay ? Math.min(3, Math.ceil(nextDay.name.length * bs * 0.5 / CL)) : 0;
     const dayH = nextDay ? Math.round(20 * K) + 3 + nl * bs * 1.25 : 0;
     const shi = shiurimHeight(ss, CR);
@@ -392,9 +392,11 @@ if (family === "small") {
   if (pHe) {
     const l3 = left.addStack(); l3.size = new Size(LEFT_W, 0);
     if (ksavImg) {
-      // Titre en Ksav Chabad, à la hauteur prévue (plus étroit si le nom est long).
-      const kh = Math.min(L.HE * 2, LEFT_W * ksavImg.size.height / ksavImg.size.width);
-      const ki = l3.addImage(ksavImg); ki.imageSize = new Size(Math.floor(kh * ksavImg.size.width / ksavImg.size.height), Math.floor(kh));
+      // Titre en Ksav Chabad : les images sont dessinées à 150 px par corps de police, donc toutes les paracha
+      // ont la même taille de lettres (un peu plus petites si le nom est trop long pour la colonne).
+      let sc = L.HE * 1.75 / 150;
+      sc = Math.min(sc, LEFT_W / ksavImg.size.width);
+      const ki = l3.addImage(ksavImg); ki.imageSize = new Size(Math.floor(ksavImg.size.width * sc), Math.floor(ksavImg.size.height * sc));
       ki.tintColor = BLUE;
     } else { const h = text(l3, `פרשת ${pHe}`, L.HE, "semibold", BLUE); h.minimumScaleFactor = 0.7; }
     l3.addSpacer();
