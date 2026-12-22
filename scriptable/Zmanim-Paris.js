@@ -244,7 +244,7 @@ function text(stack, s, size, weight = "regular", color = INK) {
 }
 // Prochain jour Chabad, en haut à gauche : pastille bleue « J-10 · 24 Tevet », puis le nom du jour
 // (à côté de la pastille, ou en dessous si nameBelow).
-function chabadBadge(stack, size, nameBelow) {
+function chabadBadge(stack, size, nameBelow, nameLines = 1) {
   if (!nextDay) return;
   const box = stack.addStack(); box.layoutVertically(); box.spacing = 2;
   const r = box.addStack(); r.centerAlignContent();
@@ -254,7 +254,8 @@ function chabadBadge(stack, size, nameBelow) {
   text(pill, `${whenText(nextDay)} · ${nextDay.heb}`, size, "semibold", Color.white());
   const line = nameBelow ? box.addStack() : r;
   if (!nameBelow) line.addSpacer(6);
-  const t = text(line, nextDay.name, size, "regular", GRAY); t.minimumScaleFactor = 0.5;
+  const t = text(line, nextDay.name, size, "regular", GRAY); t.minimumScaleFactor = nameLines > 1 ? 0.8 : 0.5;
+  t.lineLimit = nameLines;
 }
 // Shiourim du jour, en hébreu, sous la paracha, sur toute la largeur : le texte est écrit en entier
 // (2 lignes si besoin, jamais coupé). Juste une info, rien à toucher.
@@ -262,14 +263,15 @@ const shiurimLines = () => shiurim ? [["חומש", shiurim.chumash], ["תהלי�
   .filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`) : [];
 // Nombre de lignes à l'écran : environ 0,5 × la taille de la police par lettre.
 const linesNeeded = (str, size, width) => Math.min(2, Math.ceil(str.length * size * 0.5 / width));
-function shiurimBlock(stack, size, width) {
+function shiurimBlock(stack, size, width, alignRight = false) {
   const L = shiurimLines(); if (!L.length) return;
   const box = stack.addStack(); box.layoutVertically(); box.spacing = 1; box.size = new Size(width, 0);
   L.forEach(str => {
     const r = box.addStack();
+    if (alignRight) r.addSpacer();
     const t = r.addText(str); t.font = Font.systemFont(size); t.textColor = GRAY;
     t.lineLimit = 2; t.minimumScaleFactor = 0.85;
-    r.addSpacer();
+    if (alignRight) t.rightAlignText(); else r.addSpacer();
   });
 }
 function zmanRow(stack, z, first, short, nameWidth, size = 15, timeWidth = 0) {
@@ -307,32 +309,39 @@ if (family === "small") {
   const ZS = F(14), TIME_W = Math.ceil(ZS * 3.3), RIGHT_W = Math.round(W * 0.55), LEFT_W = W - RIGHT_W - 6;
   // En-tête : 1re ligne sur toute la largeur (date, date en hébreu avec le jour, la ville à droite),
   // puis la paracha à gauche et les 3 zmanim à droite.
-  const ROW1 = Math.ceil(F(13) * 1.35);
-  const HEAD = Math.ceil(Math.max(F(28) * 1.2, 3 * ZS * 1.3 + 2 * Math.round(2 * K) + 2)), BADGE = Math.round(20 * K), GAP = 4;
-  const SS = F(11.5);                               // shiourim
-  const SHI = shiurimLines().reduce((h, str) => h + linesNeeded(str, SS, W) * SS * 1.25 + 1, 0);
+  const ROW1 = Math.ceil(F(13) * 1.35), GAP = 4;
+  // Sous la 1re ligne, deux colonnes qui remplissent toute la place (aucun trou) :
+  //   à gauche : la paracha en gros, puis en bas le prochain jour Chabad (pastille + nom en français) ;
+  //   à droite : les 3 zmanim, puis les shiourim du jour, alignés à droite comme l'hébreu.
+  const SS = F(11.5), BS = F(11), BADGE = Math.round(20 * K), ZSP = Math.round(2 * K);
+  const nameLines = nextDay ? Math.min(3, Math.ceil(nextDay.name.length * BS * 0.5 / LEFT_W)) : 0;
+  const SHI = shiurimLines().reduce((h, str) => h + linesNeeded(str, SS, RIGHT_W) * SS * 1.25 + 1, 0);
+  const rightH = 3 * ZS * 1.3 + 2 * ZSP + (SHI ? GAP + 2 + SHI : 0);
+  // La paracha grossit pour remplir la colonne de gauche (entre 28 et 34 points sur un grand iPhone).
+  const badgeH = nextDay ? GAP + BADGE + 2 + nameLines * BS * 1.25 : 0;
+  const PS = Math.max(F(28), Math.min(F(34), Math.floor((rightH - badgeH - 4) / 1.2)));
+  const leftH = PS * 1.2 + badgeH;
+  const BLOCK = Math.ceil(Math.max(leftH, rightH)) + 2;
   const r1 = w.addStack(); r1.size = new Size(W, ROW1); r1.centerAlignContent();
   text(r1, hebDate, F(13)); r1.addSpacer(8);
   if (hebDateHe) { const he = text(r1, hebDateHe, F(12.5), "regular", GRAY); he.minimumScaleFactor = 0.7; }
   r1.addSpacer();
   const pin = r1.addImage(SFSymbol.named("mappin").image); pin.imageSize = new Size(F(11), F(11)); pin.tintColor = BLUE;
   r1.addSpacer(3); text(r1, CITY, F(12.5), "medium", BLUE);
-  const top = w.addStack(); top.size = new Size(W, HEAD); top.topAlignContent();
-  const left = top.addStack(); left.layoutVertically(); left.size = new Size(LEFT_W, HEAD);
-  const l2 = left.addStack(); text(l2, parasha || "—", F(28), "medium"); l2.addSpacer();
+  const top = w.addStack(); top.size = new Size(W, BLOCK); top.topAlignContent();
+  const left = top.addStack(); left.layoutVertically(); left.size = new Size(LEFT_W, BLOCK);
+  const l2 = left.addStack(); text(l2, parasha || "—", PS, "medium"); l2.addSpacer();
   left.addSpacer();
+  if (nextDay) { const lb = left.addStack(); lb.size = new Size(LEFT_W, 0); chabadBadge(lb, BS, true, nameLines); lb.addSpacer(); }
   top.addSpacer(6);
-  const right = top.addStack(); right.layoutVertically(); right.spacing = Math.round(2 * K); right.size = new Size(RIGHT_W, 0);
-  upcoming.slice(0, 3).forEach((z, i) => zmanRow(right, z, i === 0, false, RIGHT_W - TIME_W - 4, ZS, TIME_W));
+  const right = top.addStack(); right.layoutVertically(); right.size = new Size(RIGHT_W, BLOCK);
+  const zb = right.addStack(); zb.layoutVertically(); zb.spacing = ZSP;
+  upcoming.slice(0, 3).forEach((z, i) => zmanRow(zb, z, i === 0, false, RIGHT_W - TIME_W - 4, ZS, TIME_W));
   right.addSpacer();
-  // Sous la paracha, sur toute la largeur : les shiourim du jour.
-  if (SHI) { w.addSpacer(2); shiurimBlock(w, SS, W); }
-  // Ligne suivante : le prochain jour Chabad.
-  w.addSpacer(GAP);
-  const bd = w.addStack(); bd.size = new Size(W, BADGE); bd.centerAlignContent();
-  chabadBadge(bd, F(11), false); bd.addSpacer();
-  w.addSpacer(GAP);
-  const pageH = WS.height - 2 * PAD - ROW1 - HEAD - (SHI ? SHI + 2 : 0) - BADGE - 2 * GAP;
+  if (SHI) shiurimBlock(right, SS, RIGHT_W, true);
+  // Tout le reste de la hauteur est pour la page (l'image n'est pas modifiée).
+  w.addSpacer(GAP + 2);
+  const pageH = WS.height - 2 * PAD - ROW1 - BLOCK - GAP - 2;
   const row = w.addStack(); row.size = new Size(W, pageH); row.centerAlignContent();
   row.addSpacer(); addPage(row, W, pageH); row.addSpacer();
 } else {

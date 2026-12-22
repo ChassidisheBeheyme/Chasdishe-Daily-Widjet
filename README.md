@@ -25,14 +25,12 @@ Captures sur iPhone, avant les derniers ajouts :
 De haut en bas :
 
 1. **Première ligne :** la date hébraïque (« 13 Tevet 5787 »), puis le jour et la date en hébreu (« יום רביעי, י״ג טבת ה׳תשפ״ז »), et la ville à droite, avec une épingle.
-2. **La paracha de la semaine** en gros, à gauche (« Vayechi »).
-3. **À droite, les 3 prochains zmanim**, avec leur nom complet comme sur chabad.org (« Chatzot HaLailah », « Alot Hashachar »…) et l'heure. Ils changent au fil de la journée.
-4. **Les shiourim du jour du Hayom Yom**, en hébreu, sur toute la largeur :
-   - **חומש** : la paracha de la semaine et la montée du jour ;
-   - **תהלים** ;
-   - **תניא**.
-5. **Le prochain jour Chabad** : une pastille « J-6 · 19 Tevet » avec le compte à rebours, puis le nom du jour en français.
-6. **La page de pitgamim du jour**, aussi grande que possible. **La toucher** l'ouvre en grand, seule, pour la lire et zoomer.
+2. **En dessous, deux colonnes qui remplissent toute la place :**
+   - **à gauche :** la paracha de la semaine en gros (« Vayechi »), puis le prochain jour Chabad, avec une pastille « J-6 · 19 Tevet » et le nom du jour en français ;
+   - **à droite :** les 3 prochains zmanim, avec leur nom complet comme sur chabad.org (« Chatzot HaLailah », « Alot Hashachar »…) et l'heure, puis les shiourim du jour du Hayom Yom (חומש, תהלים, תניא), alignés à droite comme l'hébreu.
+3. **La page de pitgamim du jour** prend toute la hauteur qui reste. **La toucher** l'ouvre en grand, seule, pour la lire et zoomer.
+
+La taille de la paracha s'ajuste pour qu'il n'y ait pas de trou dans la colonne de gauche.
 
 En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 zmanim à gauche, la page à droite. Les shiourim ne s'affichent qu'en grande taille.
 
@@ -55,7 +53,7 @@ En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 
   Les תהלים et le תניא restent ceux du Hayom Yom, selon la date hébraïque. Les semaines sans paracha (fêtes), le widget garde le texte du Hayom Yom.
 - **Le jour commence à la chkia.** Après la chkia de Paris, tout passe au jour hébreu suivant : la date, le jour de la semaine, la paracha, les shiourim et le compte à rebours. Mardi soir, c'est déjà mercredi (יום רביעי).
 - **Adar.** Une année de 13 mois, le widget prend Adar I ou Adar II selon le mois. Une année simple, « Adar » prend les textes d'Adar II (celui de Pourim). Le 30 'Hechvan reprend le 29 ; le 30 Kislev n'a pas de shiourim.
-- **Nouvelle mise en page.** La ville est en haut à droite. Les zmanim ont leur nom en entier, avec l'heure dans une colonne réservée, jamais coupée. Les shiourim passent sur toute la largeur, écrits en entier, sur 2 lignes si besoin.
+- **Nouvelle mise en page, sans espace vide.** La ville est en haut à droite. Le prochain jour Chabad est sous la paracha, et les shiourim sont sous les zmanim. Les zmanim ont leur nom en entier, avec l'heure dans une colonne réservée, jamais coupée. Les shiourim sont écrits en entier, sur 2 lignes si besoin. La page de pitgamim gagne de la hauteur.
 - **Responsive.** Les polices, les colonnes et la page sont calculées d'après la taille du widget de chaque iPhone, du SE au Pro Max.
 - **Une page au hasard pour chacun.** Chaque iPhone tire son propre ordre des 550 pages au premier lancement : deux personnes n'ont pas la même page le même jour. Une page reste la même toute la journée, et aucune ne revient avant que les 550 soient passées.
 
