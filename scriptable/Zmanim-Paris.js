@@ -244,6 +244,37 @@ const pageNum = pageNumberFor(now);
 const pageUrl = pageUrlFor(now);
 let pageText = null;
 try { pageText = await pageTextFor(pageNum); } catch (e) {}
+// Partie affichée : celle que l'on a touchée (gardée 6 heures, pour la même page), sinon celle de l'heure.
+const PART_KEY = "zmanim-paris-part";
+const params = (typeof args !== "undefined" && args.queryParameters) || {};
+if (params.part) Keychain.set(PART_KEY, JSON.stringify({ page: Number(params.page || pageNum), part: Number(params.part), at: Date.now() }));
+let ACTIVE = 1;
+if (pageText) {
+  const n = pageText.length;
+  ACTIVE = Math.min(n, Math.floor(now.getHours() * n / 24) + 1);
+  try {
+    const c = Keychain.contains(PART_KEY) ? JSON.parse(Keychain.get(PART_KEY)) : null;
+    if (c && c.page === pageNum && Date.now() - c.at < 6 * 3600000 && c.part >= 1 && c.part <= n) ACTIVE = c.part;
+  } catch (e) {}
+}
+const partUrl = i => `scriptable:///run/${encodeURIComponent(Script.name())}?page=${pageNum}&part=${i}`;
+// Ouvert en touchant un bouton ou le pitgam : on montre tous les pitgamim de la page, en grand, celui choisi en premier.
+if (params.part && pageText && !config.runsInWidget) {
+  const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const order = pageText.map((it, i) => ({ ...it, i: i + 1 }));
+  const html = `<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font:20px/1.5 -apple-system,sans-serif;margin:0;padding:24px 20px 40px;background:#fff;color:#111}
+@media(prefers-color-scheme:dark){body{background:#1c1c1e;color:#f2f2f2}.p{background:#2c2c2e}}
+h1{font-size:15px;color:#2F6DB0;margin:0 0 16px;font-weight:600}.p{background:#F2F2F7;border-radius:14px;padding:16px 18px;margin-bottom:14px}
+.on{outline:2px solid #2F6DB0}.l{color:#2F6DB0;font-weight:700}.s{color:#888;font-size:15px;margin-top:8px}
+a{display:block;text-align:center;color:#2F6DB0;font-size:16px;margin-top:20px;text-decoration:none}</style></head><body>
+<h1>פתגמים · עמוד ${pageNum}</h1>${order.map(it => `<div class="p${it.i === Number(params.part) ? " on" : ""}" id="p${it.i}"><span class="l">${esc(it.l)}.</span> ${esc(it.t).replace(/\n/g, "<br>")}${it.s ? `<div class="s">${esc(it.s)}</div>` : ""}</div>`).join("")}
+<a href="${pageUrl}">Voir la page du livre</a>
+<script>document.getElementById("p${Number(params.part)}").scrollIntoView({block:"center"})</script></body></html>`;
+  const wv = new WebView(); await wv.loadHTML(html); await wv.present(true);
+  Script.complete();
+  return;
+}
 // Le titre « פרשת … » écrit en Ksav Chabad (police de Levi Chyrek, OTZAR Fonts) : une image par paracha dans
 // le dossier paracha-ksav/ (la police elle-même n'est pas publiée). Gardée sur l'iPhone après le 1er chargement.
 async function parashaKsav(name) {
@@ -415,29 +446,23 @@ if (family === "small") {
     return textLines(it.t, ts, TW - lw - 4) * ts * LH + (it.s ? textLines(it.s, ss, TW) * ss * LH : 0);
   };
   let L = null, TXT = null, items = null;
+  const SEG = pageText && pageText.length > 1 ? Math.round(20 * K) + Math.round(6 * K) : 0;   // rangée des boutons א ב ג
   if (pageText) {
-    // Les pitgamim de la page se partagent la journée : on commence par celui de l'heure, puis les suivants.
-    const n = pageText.length, start = Math.min(n - 1, Math.floor(now.getHours() * n / 24));
-    items = pageText.slice(start).concat(pageText.slice(0, start)).map((it, i) => ({ ...it, num: (start + i) % n + 1 }));
+    // Un seul pitgam à la fois : celui que l'on a touché (bouton א, ב, ג), sinon celui de l'heure.
+    items = [pageText[ACTIVE - 1]];
     let best = null;
     plans.forEach((p, pi) => {
-      const box = AVAIL - p.info - GAP - 2 * MAT - 2 * SP - 4;   // 4 points de marge de sécurité
-      for (let ts = S(16); ts >= PIT_MIN; ts -= 0.5) {
-        let h = 0, k = 0;
-        for (const it of items) {
-          const ih = pitH(it, ts) + (k ? Math.round(7 * K) : 0);
-          const foot = k + 1 < items.length ? MIN * 1.6 : 0;
-          if (h + ih + foot > box) break;
-          h += ih; k++;
-        }
+      const box = AVAIL - p.info - GAP - 2 * MAT - 2 * SP - SEG - 4;   // 4 points de marge de sécurité
+      for (let ts = S(17); ts >= PIT_MIN; ts -= 0.5) {
+        const k = pitH(items[0], ts) <= box ? 1 : 0;
         const key = [k, ts, -pi];
         if (!best || key[0] > best.key[0] || (key[0] === best.key[0] && (key[1] > best.key[1] || (key[1] === best.key[1] && key[2] > best.key[2]))))
           best = { key, p, ts, k, box };
-        if (k === items.length) break;           // tout tient : inutile d'essayer plus petit pour cet en-tête
+        if (k) break;                             // il tient : inutile d'essayer plus petit pour cet en-tête
       }
     });
-    // Même un seul pitgam ne tient pas : en-tête le plus compact, 11 points, et la suite est sur la page.
-    if (!best.key[0]) { const p = plans[plans.length - 1]; best = { key: [0, PIT_MIN, 0], p, ts: PIT_MIN, k: 0, box: AVAIL - p.info - GAP - 2 * MAT - 2 * SP }; }
+    // Même en 11 points il ne tient pas : en-tête le plus compact, et toucher le pitgam l'ouvre en entier.
+    if (!best.key[0]) { const p = plans[plans.length - 1]; best = { key: [0, PIT_MIN, 0], p, ts: PIT_MIN, k: 0, box: AVAIL - p.info - GAP - 2 * MAT - 2 * SP - SEG }; }
     L = best.p; TXT = best;
   }
   if (!L) L = plans.find(p => p.info + GAP + pageNat <= AVAIL) || plans[plans.length - 1];
@@ -504,32 +529,42 @@ if (family === "small") {
     row.setPadding(MAT, MAT, MAT, MAT);
     const sheet = row.addStack(); sheet.layoutVertically(); sheet.size = new Size(W - 2 * MAT, pageH - 2 * MAT);
     sheet.backgroundColor = BG; sheet.cornerRadius = 5; sheet.setPadding(SP, SP, SP, SP);
+    // Boutons des parties de la page (autant que la page en a) : toucher א, ב ou ג ouvre ce pitgam en entier
+    // dans Scriptable et le garde affiché dans le widget.
+    if (SEG) {
+      const seg = sheet.addStack(); seg.size = new Size(TW, Math.round(20 * K)); seg.centerAlignContent();
+      const hint = seg.addText(`${ACTIVE} / ${pageText.length}`); hint.font = Font.mediumSystemFont(MIN); hint.textColor = GRAY;
+      seg.addSpacer();
+      pageText.map((it, i) => i).reverse().forEach((i, j) => {   // de droite à gauche : א à droite
+        if (j) seg.addSpacer(Math.round(6 * K));
+        const on = i + 1 === ACTIVE;
+        const b = seg.addStack(); b.size = new Size(Math.round(30 * K), Math.round(20 * K)); b.centerAlignContent(); b.cornerRadius = Math.round(10 * K);
+        b.backgroundColor = on ? BLUE : CARD; b.url = partUrl(i + 1);
+        const bt = b.addText(pageText[i].l || String(i + 1)); bt.font = Font.boldSystemFont(S(13)); bt.textColor = on ? Color.white() : BLUE;
+      });
+      sheet.addSpacer(Math.round(6 * K));
+    }
     sheet.addSpacer();
     const ts = TXT.ts, ss = Math.max(Math.min(MIN, ts), ts - 2), lw = Math.ceil(ts * 1.4);
-    const shown = TXT.k ? items.slice(0, TXT.k) : items.slice(0, 1);
-    shown.forEach((it, i) => {
-      if (i) sheet.addSpacer(Math.round(7 * K));
-      const r = sheet.addStack(); r.topAlignContent(); r.size = new Size(TW, 0);
-      r.addSpacer();
-      const t = r.addText(it.t); t.font = Font.systemFont(ts); t.textColor = INK; t.rightAlignText();
-      t.minimumScaleFactor = 0.9;
-      // Un pitgam trop long pour la place : on écrit ce qui tient, la suite est sur la page (toucher le widget).
-      t.lineLimit = TXT.k ? 0 : Math.max(2, Math.floor((TXT.box - MIN * 1.6) / (ts * LH)));
-      r.addSpacer(4);
-      const lb = r.addStack(); lb.size = new Size(lw, 0); lb.addSpacer();
-      const l = lb.addText(it.l ? it.l + "." : ""); l.font = Font.boldSystemFont(ts); l.textColor = BLUE; l.lineLimit = 1;
-      if (it.s && TXT.k) {
-        const sr = sheet.addStack(); sr.size = new Size(TW, 0); sr.addSpacer();
-        const st = sr.addText(it.s); st.font = Font.systemFont(ss); st.textColor = GRAY; st.rightAlignText(); st.minimumScaleFactor = 0.9;
-      }
-    });
-    const rest = items.length - Math.max(1, TXT.k);
-    if (rest > 0 || !TXT.k) {
-      sheet.addSpacer(Math.round(5 * K));
-      const fr = sheet.addStack(); fr.size = new Size(TW, 0);
-      const nums = shown.map(it => it.num).join("-");
-      const ft = fr.addText(TXT.k ? `${nums} / ${items.length} · la suite plus tard dans la journée` : `${nums} / ${items.length} · la suite : toucher pour la page`);
-      ft.font = Font.mediumSystemFont(MIN); ft.textColor = BLUE; ft.lineLimit = 1; ft.minimumScaleFactor = 0.8;
+    const it = items[0];
+    const body = sheet.addStack(); body.layoutVertically(); body.url = partUrl(ACTIVE);
+    const r = body.addStack(); r.topAlignContent(); r.size = new Size(TW, 0);
+    r.addSpacer();
+    const t = r.addText(it.t); t.font = Font.systemFont(ts); t.textColor = INK; t.rightAlignText();
+    t.minimumScaleFactor = 0.9;
+    // Trop long pour la place : on écrit ce qui tient ; toucher le pitgam l'ouvre en entier.
+    t.lineLimit = TXT.k ? 0 : Math.max(2, Math.floor((TXT.box - MIN * 1.6) / (ts * LH)));
+    r.addSpacer(4);
+    const lb = r.addStack(); lb.size = new Size(lw, 0); lb.addSpacer();
+    const l = lb.addText(it.l ? it.l + "." : ""); l.font = Font.boldSystemFont(ts); l.textColor = BLUE; l.lineLimit = 1;
+    if (TXT.k && it.s) {
+      const sr = body.addStack(); sr.size = new Size(TW, 0); sr.addSpacer();
+      const st = sr.addText(it.s); st.font = Font.systemFont(ss); st.textColor = GRAY; st.rightAlignText(); st.minimumScaleFactor = 0.9;
+    }
+    if (!TXT.k) {
+      body.addSpacer(Math.round(4 * K));
+      const fr = body.addStack(); fr.size = new Size(TW, 0);
+      const ft = fr.addText("La suite : toucher le pitgam"); ft.font = Font.mediumSystemFont(MIN); ft.textColor = BLUE; ft.lineLimit = 1;
       fr.addSpacer();
     }
     sheet.addSpacer();
