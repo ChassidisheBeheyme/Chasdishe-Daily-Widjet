@@ -1,2 +1,3 @@
 polices-locales/
 tests/*.html
+__pycache__/
