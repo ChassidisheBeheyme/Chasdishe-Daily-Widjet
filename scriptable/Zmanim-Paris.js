@@ -172,12 +172,14 @@ function chabadBadge(stack, size, nameBelow) {
   if (!nameBelow) line.addSpacer(6);
   const t = text(line, nextDay.name, size, "regular", GRAY); t.minimumScaleFactor = 0.5;
 }
-function zmanRow(stack, z, first, short, nameWidth, size = 15) {
+function zmanRow(stack, z, first, short, nameWidth, size = 15, timeWidth = 0) {
   const r = stack.addStack(); r.centerAlignContent();
   const n = r.addStack(); if (nameWidth) n.size = new Size(nameWidth, 0);
   text(n, short ? z.s : z.n, size, "regular", GRAY); n.addSpacer();
   r.addSpacer(6);
-  const t = r.addText(hm(z.at)); t.textColor = INK;
+  // L'heure a sa propre colonne de largeur fixe : elle n'est jamais coupée (« 00:… »).
+  const c = timeWidth ? r.addStack() : r; if (timeWidth) { c.size = new Size(timeWidth, 0); c.addSpacer(); }
+  const t = c.addText(hm(z.at)); t.textColor = INK; t.lineLimit = 1; t.minimumScaleFactor = 0.7;
   t.font = first ? Font.semiboldMonospacedSystemFont(size) : Font.regularMonospacedSystemFont(size);
 }
 // Taille de l'image : exactement la forme de la page, la plus grande qui tient dans la place.
@@ -198,22 +200,25 @@ if (family === "small") {
   col.addSpacer();
   upcoming.slice(0, 2).forEach((z, i) => zmanRow(col, z, i === 0, true, 70, 13));
 } else if (family === "large" || family === "extraLarge") {
-  // En-tête compact sur 2 lignes (zmanim en toutes lettres à droite), une ligne fine pour le jour Chabad,
-  // puis la page aussi grande que possible.
-  const HEAD = 50, BADGE = nextDay ? 20 : 0;
-  const top = w.addStack(); top.size = new Size(WS.width - 2 * PAD - 4, HEAD); top.topAlignContent();
-  const left = top.addStack(); left.layoutVertically();
-  const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, 13); l1.addSpacer(8); text(l1, CITY, 13, "regular", BLUE);
-  text(left, parasha || "—", 28, "medium");
+  // Tout a une taille fixe calculée d'après l'iPhone : en-tête collé en haut, ligne du jour Chabad,
+  // puis la page centrée dans toute la place qui reste.
+  const W = WS.width - 2 * PAD - 4;
+  const HEAD = 50, BADGE = nextDay ? 20 : 0, GAP = 4;
+  const TIME_W = 40, RIGHT_W = Math.round(W * 0.48), LEFT_W = W - RIGHT_W - 6;
+  const top = w.addStack(); top.size = new Size(W, HEAD); top.topAlignContent();
+  const left = top.addStack(); left.layoutVertically(); left.size = new Size(LEFT_W, HEAD);
+  const l1 = left.addStack(); l1.centerAlignContent(); text(l1, hebDate, 13); l1.addSpacer(6); text(l1, CITY, 13, "regular", BLUE); l1.addSpacer();
+  const l2 = left.addStack(); text(l2, parasha || "—", 28, "medium"); l2.addSpacer();
+  left.addSpacer();
   top.addSpacer(6);
-  const right = top.addStack(); right.layoutVertically(); right.spacing = 3;
-  upcoming.slice(0, 3).forEach((z, i) => zmanRow(right, z, i === 0, false, 112, 12));
-  if (nextDay) { w.addSpacer(2); const b = w.addStack(); b.size = new Size(WS.width - 2 * PAD - 4, BADGE); chabadBadge(b, 11, false); b.addSpacer(); }
-  w.addSpacer(4);
-  const row = w.addStack(); row.addSpacer();
-  addPage(row, WS.width - 2 * PAD, WS.height - 2 * PAD - HEAD - BADGE - (nextDay ? 6 : 4));
-  row.addSpacer();
-  w.addSpacer(0);
+  const right = top.addStack(); right.layoutVertically(); right.spacing = 3; right.size = new Size(RIGHT_W, HEAD);
+  upcoming.slice(0, 3).forEach((z, i) => zmanRow(right, z, i === 0, false, RIGHT_W - TIME_W - 6, 12, TIME_W));
+  right.addSpacer();
+  if (nextDay) { w.addSpacer(GAP); const bd = w.addStack(); bd.size = new Size(W, BADGE); bd.centerAlignContent(); chabadBadge(bd, 11, false); bd.addSpacer(); }
+  w.addSpacer(GAP);
+  const pageH = WS.height - 2 * PAD - HEAD - BADGE - (nextDay ? 2 : 1) * GAP;
+  const row = w.addStack(); row.size = new Size(W, pageH); row.centerAlignContent();
+  row.addSpacer(); addPage(row, W, pageH); row.addSpacer();
 } else {
   // Medium : infos à gauche, la page à droite sur toute la hauteur.
   const row = w.addStack(); row.centerAlignContent();
