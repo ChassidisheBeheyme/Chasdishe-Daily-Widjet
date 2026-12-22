@@ -39,7 +39,7 @@ De haut en bas :
 - **page courte et large :** il reste de la place, alors le widget affiche 4 ou 5 zmanim et met les shiourim en plus grand, sur un fond arrondi, sur toute la largeur ;
 - **page haute :** le widget reste compact (3 zmanim) pour laisser le plus de hauteur à la page. La page est un peu élargie (25 % au plus, le texte reste lisible), sur un fond dégradé bleu-violet.
 
-Tous les textes font au moins 11 points, comme le demande le guide Apple des widgets.
+Les textes du widget font au moins 11 points, comme le demande le guide Apple des widgets, sauf le pitgam : sa police se réduit jusqu'à 9 points pour montrer au moins 85 % du texte, et toucher le widget l'ouvre en entier.
 
 En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 zmanim à gauche, la page à droite. Les shiourim ne s'affichent qu'en grande taille.
 
@@ -65,7 +65,7 @@ Sans Heilig, mets `PIT_CHOICE = "frank"` en haut du script pour la police libre 
 
 ### Tailles et tests
 
-Toutes les tailles sont calculées pour l'écran de l'iPhone : le texte des pitgamim fait entre 11 et 18 points (11 points est le minimum demandé par le guide Apple des widgets), et la largeur de chaque lettre de la police (Heilig ou Frank Ruhl Libre) est relevée dans le script, pour savoir combien de lignes prend un texte.
+Toutes les tailles sont calculées pour l'écran de l'iPhone : le texte des pitgamim fait entre 9 et 18 points : la plus grande taille qui montre au moins 85 % du texte, jamais moins de 9 points, et la largeur de chaque lettre de la police (Heilig ou Frank Ruhl Libre) est relevée dans le script, pour savoir combien de lignes prend un texte.
 
 Le script a été testé dans un simulateur qui reproduit Scriptable et mesure chaque texte :
 - les 329 parties des 150 pages, sur les 5 tailles d'iPhone (largeurs 320, 375, 390, 414 et 430 points) ;

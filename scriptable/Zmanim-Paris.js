@@ -552,7 +552,7 @@ if (family === "small") {
   // ---- Pitgam en texte : il est posé sur un panneau doux ; à droite, une colonne de boutons א ב ג (un par
   // partie de la page) qui sert aussi de lettre. Pas de cadre en double : toute la hauteur va au texte.
   const PP = Math.round(10 * K);                     // marge intérieure du panneau
-  const PIT_MIN = 12;                                // le texte des pitgamim ne descend jamais sous 12 points
+  const PIT_MIN = 12;                                // taille de secours si les boutons ne tiennent pas
   const NB = pageText ? pageText.length : 0;
   const BW = Math.max(24, Math.round(26 * K));        // colonne des boutons (24 points au moins, pour le doigt)
   const BG_ = 4, BMIN = 21;                           // écart entre les boutons, hauteur minimale d'un bouton
@@ -572,7 +572,10 @@ if (family === "small") {
   }, 0);
   const LH = PF ? PF.lh : 1.22;                      // hauteur d'une ligne (celle de la police), en fois la taille
   // Source : bien plus petite que le texte (environ 70 %, 10 points au moins), comme dans le livre.
-  const SRC_MIN = 10;
+  // Le but : montrer au moins 85 % du texte dans le widget (le reste s'ouvre en touchant). La police se
+  // réduit juste ce qu'il faut pour y arriver, sans descendre sous 9 points.
+  const PIT_GOAL = 0.85, PIT_FLOOR = 9;
+  const SRC_MIN = 7;
   const srcSize = ts => Math.max(SRC_MIN, Math.round(ts * 0.72 * 2) / 2);
   const pitH = (it, ts, tw) => textLines(it.t, ts, tw) * ts * LH
     + (it.s ? Math.round(4 * K) + textLines(it.s, srcSize(ts), tw) * srcSize(ts) * LH : 0);
@@ -588,14 +591,20 @@ if (family === "small") {
       const box = AVAIL - p.info - GAP - 2 * PP - 6;   // 6 points de marge de sécurité
       const cols = colsFor(box), rows = Math.ceil(NB / cols);
       const roomy = box >= rows * BMIN + (rows - 1) * BG_;   // les boutons tiennent (21 points chacun au moins)
-      for (let ts = S(18); ts >= PIT_MIN; ts -= 0.5) {
-        const k = roomy && pitH(items[0], ts, twFor(cols)) <= box ? 1 : 0;
-        const key = [k, Math.min(ts, 14), -pi, ts];
-        if (!best || better(key, best.key)) best = { key, p, ts, k, box, cols };
-        if (k) break;
+      const it = items[0];
+      for (let ts = S(18); ts >= PIT_FLOOR; ts -= 0.5) {
+        const tw = twFor(cols), k = roomy && pitH(it, ts, tw) <= box ? 1 : 0;
+        // Part montrée quand c'est coupé : les lignes qui tiennent avec la source en petit et « La suite ».
+        const sSrc = it.s ? Math.round(4 * K) + textLines(it.s, srcSize(ts), tw) * srcSize(ts) * LH : 0;
+        const fitL = Math.floor((box - MIN * 1.6 - Math.round(3 * K) - sSrc - 4) / (ts * LH));
+        const shown = k ? 1 : Math.min(1, Math.max(0, fitL) / textLines(it.t, ts, tw));
+        const goal = roomy && shown >= PIT_GOAL ? 1 : 0;
+        const key = [goal, goal ? Math.min(ts, 14) : Math.floor(shown * 50), k, -pi, ts];
+        if (!best || better(key, best.key)) best = { key, p, ts, k, box, cols, roomy };
+        if (goal) break;
       }
     });
-    if (!best.k) { const p = plans[plans.length - 1], box = AVAIL - p.info - GAP - 2 * PP; best = { key: [0], p, ts: PIT_MIN, k: 0, box, cols: colsFor(box) }; }
+    if (!best.roomy) { const p = plans[plans.length - 1], box = AVAIL - p.info - GAP - 2 * PP; best = { key: [0], p, ts: PIT_MIN, k: 0, box, cols: colsFor(box) }; }
     L = best.p; TXT = best;
     // ---- 2 à 4 parties : toutes affichées en même temps, une section par partie (lettre en bleu à droite,
     // texte, source). Même taille de texte pour toutes. Si tout ne tient pas, chaque partie garde au moins
@@ -639,13 +648,14 @@ if (family === "small") {
       let sb = null;
       plans.forEach((p, pi) => {
         const box = AVAIL - p.info - GAP - 2 * PPs - 4;
-        for (let ts = S(16); ts >= MIN; ts -= 0.5) {       // ici jusqu'à 11 points (minimum d'Apple), seulement si 12 ne suffit pas
+        for (let ts = S(16); ts >= PIT_FLOOR; ts -= 0.5) {
           const r = lay(ts, box);
-          // D'abord tout en entier ; sinon le plus de texte montré ; puis une taille
-          // confortable, puis l'en-tête le plus complet. (Pas de 2 % : une ligne de plus compte plus qu'un demi-point.)
-          const key = [r.fit === 1 ? 1 : 0, ts >= 12 ? 1 : 0, Math.floor(r.shown * 50), Math.min(ts, 13.5), -pi, ts];
+          // D'abord au moins 85 % du texte, à la plus grande taille possible (14 points suffisent), puis l'en-tête
+          // le plus complet. Si même à 9 points on n'y arrive pas : le plus de texte possible à 9 points.
+          const goal = r.shown >= PIT_GOAL ? 1 : 0;
+          const key = [goal, goal ? Math.min(ts, 13.5) : Math.floor(r.shown * 50), -pi, ts];
           if (r.fit && (!sb || better(key, sb.key))) sb = { key, p, ts, box, r, SPD, PPs, LWd: LWd(ts), TWd: twd(ts) };
-          if (r.fit === 1) break;
+          if (r.fit && goal) break;
         }
       });
       if (sb) { L = sb.p; TXT = { split: true, ...sb, longPart: it => longPart(it, sb.ts) }; }
