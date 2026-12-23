@@ -61,7 +61,9 @@ if (opt.keychain) Object.assign(KC, opt.keychain);
 globalThis.__ALERTS = [];
 globalThis.Alert = class { constructor() { this.actions = [] } addAction(a) { this.actions.push(a) } addCancelAction(a) { this.cancel = a }
   async presentSheet() { __ALERTS.push({ title: this.title, actions: this.actions }); return opt.choice ?? -1 } async present() { __ALERTS.push({ title: this.title, message: this.message }); return 0 } };
-globalThis.Location = { setAccuracyToHundredMeters() {}, async current() { return { latitude: 45.764, longitude: 4.8357 } },
+// opt.hang : l'iPhone ne donne jamais la position (accès coupé) ; le délai maximum passe alors tout de suite.
+globalThis.Timer = { schedule: (ms, rep, fn) => setTimeout(fn, opt.hang ? 5 : ms) };
+globalThis.Location = { setAccuracyToHundredMeters() {}, setAccuracyToKilometer() {}, current() { return opt.hang ? new Promise(() => {}) : Promise.resolve({ latitude: 45.764, longitude: 4.8357 }) },
   async reverseGeocode() { return [{ locality: 'Lyon', timeZone: 'Europe/Paris' }] } };
 let HTML = null;
 globalThis.WebView = class { async loadHTML(h) { HTML = h } async present() {} async evaluateJavaScript() { return new Promise(() => {}) } };

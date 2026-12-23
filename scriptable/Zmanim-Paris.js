@@ -25,17 +25,23 @@ if (inApp) await lieuMenu();
 const CITY = LIEU.name;
 // La position de l'iPhone (latitude, longitude, ville, fuseau horaire), vérifiée auprès de chabad.org, puis gardée.
 async function lieuFromGPS() {
-  Location.setAccuracyToHundredMeters();
-  const pos = await Location.current();
+  // Une précision d'environ 1 km suffit pour les zmanim, et l'iPhone la donne vite. Jamais d'attente sans fin :
+  // passé 20 secondes, on explique quoi faire (le plus souvent, l'accès à la position est coupé pour Scriptable).
+  const within = (p, ms, why) => Promise.race([p, new Promise((_, ko) => Timer.schedule(ms, false, () => ko(new Error(why))))]);
+  const NOPOS = "l'iPhone n'a pas donné ta position. Va dans Réglages › Scriptable › Position, choisis « Lorsque l'app est active » et active « Position exacte », puis réessaie.";
+  try { Location.setAccuracyToKilometer(); } catch (e) { Location.setAccuracyToHundredMeters(); }
+  const pos = await within(Location.current(), 20000, NOPOS);
+  if (!pos || typeof pos.latitude !== "number") throw new Error(NOPOS);
   let name = "Ma position", tz = "";
   try {
-    const g = (await Location.reverseGeocode(pos.latitude, pos.longitude, "fr"))[0] || {};
+    const g = (await within(Location.reverseGeocode(pos.latitude, pos.longitude, "fr"), 8000, "nom de ville"))[0] || {};
     name = g.locality || g.subAdministrativeArea || g.administrativeArea || g.name || name;
     tz = g.timeZone && (g.timeZone.identifier || g.timeZone) || "";
   } catch (e) {}
   if (typeof tz !== "string" || !/^[A-Za-z_]+\/[A-Za-z_\/-]+$/.test(tz)) tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris";
   const lieu = { type: 3, lat: pos.latitude, lng: pos.longitude, tz, name };
-  const xml = await new Request(zmanimURL(lieu, new Date())).loadString();
+  const rq = new Request(zmanimURL(lieu, new Date())); rq.timeoutInterval = 15;
+  const xml = await rq.loadString();
   if (!/Custom:/.test(xml) || !/<item>/.test(xml)) throw new Error("chabad.org n'a pas renvoyé d'horaires pour ce lieu.");
   Keychain.set(LIEU_KEY, JSON.stringify(lieu)); LIEU = lieu;
   return lieu;
@@ -64,7 +70,7 @@ async function lieuMenu() {
       ok.addAction("OK"); await ok.present();
     } catch (e) {
       const ko = new Alert(); ko.title = "Position non trouvée";
-      ko.message = `${e.message || e}\n\nVérifie que Scriptable a accès à ta position (Réglages › Scriptable › Position) et à Internet. Le lieu reste ${LIEU.name}.`;
+      ko.message = `${e.message || e}\n\nLe lieu reste ${LIEU.name}.`;
       ko.addAction("OK"); await ko.present();
     }
   }
@@ -398,34 +404,44 @@ const partUrl = i => `scriptable:///run/${encodeURIComponent(Script.name())}?pag
 const LIEU_URL = `scriptable:///run/${encodeURIComponent(Script.name())}?lieu=1`;
 // Toucher les zmanim sur le widget ouvre tous les zmanim du jour de chabad.org.
 const ZMANIM_URL = `scriptable:///run/${encodeURIComponent(Script.name())}?zmanim=1`;
-// Ouvert en touchant les zmanim du widget : tous les zmanim de chabad.org, aujourd'hui et demain, dans une
-// carte (pas en plein écran). En haut, le lieu, avec « 📍 Ma position » et « Paris » pour en changer sur place.
+// Ouvert en touchant « Tous les horaires › » : tous les zmanim de chabad.org pour un jour, dans une carte (pas en
+// plein écran). On change de jour avec ‹ ›, « Aujourd'hui » ou le calendrier 📅 (toute date que chabad.org donne),
+// et de lieu avec « 📍 Ma position » ou « Paris ». La page répond au script, qui recharge la liste.
 if ((params.zmanim || SHOW_ZMANIM) && !config.runsInWidget) {
   const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const chabadPage = (lieu, d) => {
     const td = `${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${d.getFullYear()}`;
     if (lieu.type === 3) return `https://www.chabad.org/calendar/zmanim_cdo/coords/${lieu.lat.toFixed(4)}%2C${lieu.lng.toFixed(4)}/locationid/394/locationtype/3/n/${encodeURIComponent(lieu.name)}/tdate/${td}/tzname/${String(lieu.tz).replace(/\//g, "*")}/jewish/Halachic-Times.htm`;
     return `https://www.chabad.org/calendar/zmanim_cdo/locationId/${lieu.id}/locationType/${lieu.type}/tdate/${td}/jewish/Halachic-Times.htm`;
   };
-  const frDate = d => d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  const dayData = (dz, d, title) => ({ title, date: frDate(d), heb: dz.heb,
-    rows: dz.all.map(z => ({ fr: z.fr, label: z.label, t: z.at ? z.at.getTime() : null, hm: z.at ? hm(z.at) : z.dur })) });
-  const pageHTML = (days, msg) => `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let day = today0;
+  const pageHTML = (dz, msg) => {
+    const isToday = dayNumber(day) === dayNumber(now);
+    const rel = { "-1": "Hier", "0": "Aujourd'hui", "1": "Demain" }[String(dayNumber(day) - dayNumber(now))] || "";
+    const rows = dz ? dz.all.map(z => ({ fr: esc(z.fr), label: esc(z.label), t: z.at ? z.at.getTime() : null, hm: z.at ? hm(z.at) : esc(z.dur) })) : [];
+    const date0 = day.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const date = date0.charAt(0).toUpperCase() + date0.slice(1);   // « Mardi 22 décembre 2026 »
+    return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--bg:#fff;--card:#F2F2F7;--ink:#111;--gray:#6e6e73;--line:#d9d9de;--blue:#2F6DB0;--soft:#E8F0FA}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1C1C1E;--ink:#F2F2F2;--gray:#98989D;--line:#38383A;--blue:#6AAEF2;--soft:#17263A}}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,sans-serif}
 .wrap{max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
 h1{margin:0;font-size:26px;font-weight:700}
-.date{color:var(--gray);font-size:15px;margin-top:3px}
-.lieu{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.lieu{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 2px}
 .city{font-weight:600;color:var(--blue);font-size:16px;margin-right:auto}
-button{font:600 15px -apple-system,sans-serif;border:0;border-radius:18px;padding:9px 14px;min-height:40px;background:var(--card);color:var(--ink)}
+button{font:600 15px -apple-system,sans-serif;border:0;border-radius:18px;padding:9px 14px;min-height:44px;background:var(--card);color:var(--ink)}
 button.on{background:var(--blue);color:#fff}
-.msg{font-size:14px;color:var(--gray);margin:6px 0 0;min-height:18px}
-.tabs{display:flex;gap:6px;background:var(--card);border-radius:12px;padding:3px;margin:12px 0 10px}
-.tabs button{flex:1;border-radius:9px;background:transparent;min-height:36px;padding:7px}
-.tabs button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.msg{font-size:14px;color:var(--gray);margin:4px 0 0;min-height:18px}
+.days{display:flex;align-items:center;gap:6px;margin:10px 0 6px}
+.days .arrow{width:44px;padding:0;font-size:22px;line-height:1}
+.days .today{flex:1}
+.cal{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-width:120px;min-height:44px;border-radius:18px;background:var(--card);font:600 15px -apple-system,sans-serif;color:var(--blue)}
+.cal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
+.date{font-size:17px;font-weight:600;margin:8px 2px 2px}
+.heb{font-size:15px;color:var(--gray);margin:0 2px 10px}
 .list{background:var(--card);border-radius:16px;overflow:hidden}
 .row{display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
@@ -433,40 +449,40 @@ button.on{background:var(--blue);color:#fff}
 .row .h{font:600 20px -apple-system,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
 .row .in{display:block;font-size:12px;font-weight:600;color:var(--blue);text-align:right;margin-top:2px}
 .row.past{opacity:.45}.row.next{background:var(--soft)}.row.next .h{color:var(--blue)}
+.empty{padding:22px 16px;color:var(--gray);text-align:center;font-size:15px;line-height:1.4}
 .foot{color:var(--gray);font-size:13px;text-align:center;margin:14px 0 4px;line-height:1.4}
 a{display:block;text-align:center;color:var(--blue);font-size:16px;padding:8px 0;text-decoration:none}
-@media (max-width:340px){.row .f{font-size:15px}.row .h{font-size:18px}.row{padding:10px 12px}}
+.busy .list{opacity:.4}
+@media (max-width:340px){.row .f{font-size:15px}.row .h{font-size:18px}.row{padding:10px 12px}.cal{min-width:96px}}
 </style></head><body><div class="wrap">
-<h1>Zmanim</h1><div class="date" id="date"></div>
+<h1>Zmanim</h1>
 <div class="lieu"><span class="city">📍 ${esc(LIEU.name)}</span>
 <button id="gps" class="${LIEU.type === 3 ? "on" : ""}">📍 Ma position</button><button id="paris" class="${LIEU.type === 1 && LIEU.id === 394 ? "on" : ""}">Paris</button></div>
 <div class="msg" id="msg">${esc(msg || "")}</div>
-<div class="tabs"><button id="t0" class="on">Aujourd'hui</button><button id="t1">Demain</button></div>
+<div class="days"><button class="arrow" id="prev" aria-label="Jour précédent">‹</button><button class="today${isToday ? " on" : ""}" id="tod">Aujourd'hui</button>
+<label class="cal">📅 Date<input type="date" id="pick" value="${iso(day)}" min="1900-01-01" max="2239-09-29" aria-label="Choisir une date"></label>
+<button class="arrow" id="next" aria-label="Jour suivant">›</button></div>
+<div class="date">${esc(date)}${rel && !isToday ? ` · ${rel}` : ""}</div><div class="heb">${esc(dz && dz.heb ? dz.heb : "")}</div>
 <div class="list" id="list"></div>
 <div class="foot">Horaires de chabad.org pour ${esc(LIEU.name)}${LIEU.type === 3 ? " (ta position)" : ""}.</div>
-<a id="web" href="${esc(chabadPage(LIEU, now))}">Voir sur chabad.org</a>
+<a href="${esc(chabadPage(LIEU, day))}">Voir ce jour sur chabad.org</a>
 </div><script>
-const D=${JSON.stringify(days)},W=${JSON.stringify([chabadPage(LIEU, now), chabadPage(LIEU, addDays(now, 1))])};let cur=0;
+const R=${JSON.stringify(rows)},TODAY=${isToday};
 function dur(ms){const m=Math.round(ms/60000);return m<60?'dans '+m+' min':'dans '+Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')}
-function draw(){const d=D[cur],now=Date.now();let next=-1;
-d.rows.forEach((r,i)=>{if(next<0&&r.t&&r.t>now)next=i});
-document.getElementById('date').textContent=d.date+(d.heb?' · '+d.heb:'');
-document.getElementById('list').innerHTML=d.rows.map((r,i)=>'<div class="row'+(r.t&&r.t<=now?' past':'')+(i===next?' next':'')+'"><div class="n"><div class="f">'+r.fr+'</div>'+(r.fr!==r.label?'<div class="e">'+r.label+'</div>':'')+'</div><div class="h">'+r.hm+(i===next?'<span class="in">'+dur(r.t-now)+'</span>':'')+'</div></div>').join('');
-['t0','t1'].forEach((id,j)=>document.getElementById(id).classList.toggle('on',j===cur));document.getElementById('web').href=W[cur]}
-document.getElementById('t0').onclick=()=>{cur=0;draw()};document.getElementById('t1').onclick=()=>{cur=1;draw()};
-draw();setInterval(draw,30000);
+function draw(){const now=Date.now();let nx=-1;
+if(TODAY)R.forEach((r,i)=>{if(nx<0&&r.t&&r.t>now)nx=i});
+document.getElementById('list').innerHTML=R.length?R.map((r,i)=>'<div class="row'+(TODAY&&r.t&&r.t<=now?' past':'')+(i===nx?' next':'')+'"><div class="n"><div class="f">'+r.fr+'</div>'+(r.fr!==r.label?'<div class="e">'+r.label+'</div>':'')+'</div><div class="h">'+r.hm+(i===nx?'<span class="in">'+dur(r.t-now)+'</span>':'')+'</div></div>').join(''):'<div class="empty">chabad.org ne donne pas d’horaires pour cette date.<br>Essaie une date plus proche.</div>'}
+draw();if(TODAY)setInterval(draw,30000);
 </script></body></html>`;
-  // Les rangées viennent de chabad.org : on échappe leur texte avant de l'écrire dans la page.
-  const build = async msg => {
-    const [z0, z1] = await Promise.all([zmanimFor(now), zmanimFor(addDays(now, 1))]);
-    const safe = dz => ({ ...dz, all: dz.all.map(z => ({ ...z, fr: esc(z.fr), label: esc(z.label) })) });
-    return pageHTML([dayData(safe(z0), now, "Aujourd'hui"), dayData(safe(z1), addDays(now, 1), "Demain")], msg);
   };
+  const load = async d => { try { const z = await zmanimFor(d); return z.all.length ? z : null; } catch (e) { return null; } };
   const wv = new WebView();
-  await wv.loadHTML(await build(""));
+  await wv.loadHTML(pageHTML(await load(day), ""));
   const shown = wv.present(false);
-  // Les boutons du lieu : la page répond « gps » ou « paris », le script change le lieu et redessine la liste.
-  const ask = () => wv.evaluateJavaScript(`document.getElementById('gps').onclick=()=>{document.getElementById('msg').textContent='Recherche de ta position…';completion('gps')};document.getElementById('paris').onclick=()=>completion('paris');`, true);
+  // La page répond par un mot : « gps », « paris », « prev », « next », « today » ou « date:AAAA-MM-JJ ».
+  const ask = () => wv.evaluateJavaScript(`(()=>{const $=id=>document.getElementById(id),go=v=>{document.body.classList.add('busy');$('msg').textContent=v==='gps'?'Recherche de ta position…':'Chargement…';completion(v)};
+$('gps').onclick=()=>go('gps');$('paris').onclick=()=>go('paris');$('prev').onclick=()=>go('prev');$('next').onclick=()=>go('next');$('tod').onclick=()=>go('today');
+$('pick').onchange=e=>{if(e.target.value)go('date:'+e.target.value)};})()`, true);
   let open = true; shown.then(() => { open = false; });
   while (open) {
     const act = await Promise.race([shown.then(() => "close"), ask()]).catch(() => "close");
@@ -474,7 +490,11 @@ draw();setInterval(draw,30000);
     let msg = "";
     if (act === "gps") { try { const l = await lieuFromGPS(); msg = `Lieu enregistré : ${l.name}.`; } catch (e) { msg = `Position non trouvée : ${e.message || e}`; } }
     else if (act === "paris") { lieuParis(); msg = "Lieu enregistré : Paris."; }
-    try { await wv.loadHTML(await build(msg)); } catch (e) {}
+    else if (act === "prev") day = addDays(day, -1);
+    else if (act === "next") day = addDays(day, 1);
+    else if (act === "today") day = today0;
+    else if (/^date:\d{4}-\d{2}-\d{2}$/.test(act)) { const [y, m, dd] = act.slice(5).split("-").map(Number); day = new Date(y, m - 1, dd); }
+    try { await wv.loadHTML(pageHTML(await load(day), msg)); } catch (e) {}
   }
   Script.complete();
   return;

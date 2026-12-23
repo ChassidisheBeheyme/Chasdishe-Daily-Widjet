@@ -39,7 +39,7 @@ En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 
 
 ## Tous les zmanim de chabad.org
 
-**Touche « Tous les horaires › »** sous les zmanim du grand widget (ou la ligne de la paracha et des zmanim, ou les zmanim du widget moyen), ou choisis **« 🕰 Tous les zmanim du jour »** dans le menu qui s'ouvre quand tu lances le script dans Scriptable : une carte s'ouvre avec tous les zmanim du jour de chabad.org, dans l'ordre du site (aube, talit et tefilines, lever du soleil, Chéma, Cha'harit… jusqu'à minuit, avec l'allumage des bougies, la fin du Chabbat ou d'un jeûne les jours où il y en a, et l'heure proportionnelle). Chaque zman a son nom en français, et celui de chabad.org dessous. Ceux déjà passés sont en gris, le prochain est mis en avant avec le temps qu'il reste. L'onglet **Demain** montre ceux du lendemain, et « Voir sur chabad.org » ouvre la page du site.
+**Touche « Tous les horaires › »** sous les zmanim du grand widget (ou la ligne de la paracha et des zmanim, ou les zmanim du widget moyen), ou choisis **« 🕰 Tous les zmanim du jour »** dans le menu qui s'ouvre quand tu lances le script dans Scriptable : une carte s'ouvre avec tous les zmanim du jour de chabad.org, dans l'ordre du site (aube, talit et tefilines, lever du soleil, Chéma, Cha'harit… jusqu'à minuit, avec l'allumage des bougies, la fin du Chabbat ou d'un jeûne les jours où il y en a, et l'heure proportionnelle). Chaque zman a son nom en français, et celui de chabad.org dessous. Ceux déjà passés sont en gris, le prochain est mis en avant avec le temps qu'il reste. Pour changer de jour : **‹ ›** (veille, lendemain), **Aujourd'hui**, ou **📅 Date**, qui ouvre le calendrier de l'iPhone pour choisir n'importe quel jour. Si chabad.org ne donne pas d'horaires pour une date, la carte le dit. « Voir ce jour sur chabad.org » ouvre la page du site pour le jour choisi.
 
 En haut, **« 📍 Ma position »** et **« Paris »** changent le lieu sur place : la liste se refait aussitôt, et le widget prend le même lieu.
 
@@ -51,6 +51,7 @@ Les zmanim viennent de chabad.org, pour Paris par défaut. Pour avoir ceux de l'
 
 1. **Touche « 📍 Paris »** en haut du widget, ou lance le script « Zmanim Paris » dans l'app Scriptable : un menu s'ouvre.
 2. **Choisis « 📍 Utiliser ma position ».** La première fois, l'iPhone demande « Autoriser Scriptable à utiliser votre position ? » : réponds « Lorsque l'app est active ».
+   Si rien ne se passe ou si la position n'arrive pas (au bout de 20 secondes, le script le dit) : Réglages › Scriptable › Position › « Lorsque l'app est active », et active « Position exacte ».
 3. Le script prend ta latitude, ta longitude, le nom de ta ville et ton fuseau horaire, les envoie à chabad.org (comme « Use Coordinates » sur le site), vérifie que chabad.org renvoie bien des horaires, puis **garde ce lieu en mémoire**.
 4. Le widget affiche alors les zmanim de chabad.org pour ce lieu, avec le nom de ta ville à la place de « Paris ». Le lieu ne change plus tout seul : pour en changer, refais « Utiliser ma position ». **« Revenir à Paris »** remet Paris.
 

@@ -57,6 +57,7 @@ if (opt.part) KC['zmanim-paris-part'] = JSON.stringify({ page: opt.page, part: o
 globalThis.Keychain = { contains: k => k in KC, get: k => KC[k], set: (k, v) => { KC[k] = v }, remove: k => { delete KC[k] } };
 if (opt.keychain) Object.assign(KC, opt.keychain);   // ex. un lieu enregistré
 let HTML = null;
+globalThis.Timer = { schedule: (ms, rep, fn) => setTimeout(fn, ms) };
 globalThis.WebView = class { async loadHTML(h) { HTML = h } async present() {} async evaluateJavaScript() { return new Promise(() => {}) } };
 globalThis.Script = { setWidget(w) { globalThis.__W = w }, complete() {}, name: () => 'Zmanim Paris' };
 globalThis.args = { queryParameters: opt.zmanim ? { zmanim: '1' } : opt.open ? { page: String(opt.page), part: String(opt.open) } : {} };
