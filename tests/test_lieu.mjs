@@ -64,7 +64,7 @@ globalThis.Alert = class { constructor() { this.actions = [] } addAction(a) { th
 globalThis.Location = { setAccuracyToHundredMeters() {}, async current() { return { latitude: 45.764, longitude: 4.8357 } },
   async reverseGeocode() { return [{ locality: 'Lyon', timeZone: 'Europe/Paris' }] } };
 let HTML = null;
-globalThis.WebView = class { async loadHTML(h) { HTML = h } async present() {} };
+globalThis.WebView = class { async loadHTML(h) { HTML = h } async present() {} async evaluateJavaScript() { return new Promise(() => {}) } };
 globalThis.Script = { setWidget(w) { globalThis.__W = w }, complete() {}, name: () => 'Zmanim Paris' };
 globalThis.args = { queryParameters: { lieu: '1' } };
 globalThis.config = { widgetFamily: opt.family || 'large', runsInWidget: false };
@@ -74,4 +74,4 @@ await (new Function('return (async()=>{' + src + '})()'))();
 const ser = n => { if (!n || typeof n !== 'object') return n; const o = {}; for (const k of Object.keys(n)) { const v = n[k]; if (typeof v === 'function') continue;
   o[k] = k === 'kids' ? v.map(ser) : (v && v.constructor && v.constructor.name === 'Node') ? ser(v) : v } return o };
 const w = globalThis.__W;
-console.log(JSON.stringify({ alerts: __ALERTS, urls: __URLS.filter(u => u.includes('zmanim.xml')).slice(-2), keychain: KC['zmanim-lieu'] || null }));
+console.log(JSON.stringify({ zmanimCard: /<h1>Zmanim<\/h1>/.test(HTML || ''), alerts: __ALERTS, urls: __URLS.filter(u => u.includes('zmanim.xml')).slice(-2), keychain: KC['zmanim-lieu'] || null }));

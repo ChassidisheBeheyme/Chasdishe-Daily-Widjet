@@ -20,7 +20,7 @@ const zmanimURL = (lieu, date) => {
 // Menu dans l'app Scriptable (pas dans le widget, ni quand on ouvre un pitgam) : changer de lieu.
 const QP = (typeof args !== "undefined" && args.queryParameters) || {};
 const inApp = !config.runsInWidget && !QP.page && !QP.zmanim;
-let QUIT = false;
+let QUIT = false, SHOW_ZMANIM = false;
 if (inApp) await lieuMenu();
 const CITY = LIEU.name;
 // La position de l'iPhone (latitude, longitude, ville, fuseau horaire), vérifiée auprès de chabad.org, puis gardée.
@@ -45,6 +45,7 @@ async function lieuMenu() {
   const a = new Alert();
   a.title = `Zmanim — ${LIEU.name}`;
   a.message = LIEU.type === 3 ? `Horaires de chabad.org pour ta position enregistrée (${LIEU.lat.toFixed(4)}, ${LIEU.lng.toFixed(4)}).` : "Horaires de chabad.org pour Paris.";
+  a.addAction("🕰 Tous les zmanim du jour");
   a.addAction("📍 Utiliser ma position");
   if (LIEU.type !== 1 || LIEU.id !== 394) a.addAction("Revenir à Paris");
   a.addAction("Voir le widget");
@@ -52,8 +53,9 @@ async function lieuMenu() {
   const custom = LIEU.type !== 1 || LIEU.id !== 394;
   const r = await a.presentSheet();
   if (r === -1) { QUIT = true; return; }                     // « Fermer »
-  if (custom && r === 1) { lieuParis(); return; }   // « Revenir à Paris »
-  if (r === 0) {
+  if (r === 0) { SHOW_ZMANIM = true; return; }               // « Tous les zmanim du jour »
+  if (custom && r === 2) { lieuParis(); return; }   // « Revenir à Paris »
+  if (r === 1) {
     try {
       const lieu = await lieuFromGPS();
       const name = lieu.name, tz = lieu.tz;
@@ -398,7 +400,7 @@ const LIEU_URL = `scriptable:///run/${encodeURIComponent(Script.name())}?lieu=1`
 const ZMANIM_URL = `scriptable:///run/${encodeURIComponent(Script.name())}?zmanim=1`;
 // Ouvert en touchant les zmanim du widget : tous les zmanim de chabad.org, aujourd'hui et demain, dans une
 // carte (pas en plein écran). En haut, le lieu, avec « 📍 Ma position » et « Paris » pour en changer sur place.
-if (params.zmanim && !config.runsInWidget) {
+if ((params.zmanim || SHOW_ZMANIM) && !config.runsInWidget) {
   const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const chabadPage = (lieu, d) => {
     const td = `${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${d.getFullYear()}`;
@@ -467,7 +469,7 @@ draw();setInterval(draw,30000);
   const ask = () => wv.evaluateJavaScript(`document.getElementById('gps').onclick=()=>{document.getElementById('msg').textContent='Recherche de ta position…';completion('gps')};document.getElementById('paris').onclick=()=>completion('paris');`, true);
   let open = true; shown.then(() => { open = false; });
   while (open) {
-    const act = await Promise.race([shown.then(() => "close"), ask()]);
+    const act = await Promise.race([shown.then(() => "close"), ask()]).catch(() => "close");
     if (act === "close" || !open) break;
     let msg = "";
     if (act === "gps") { try { const l = await lieuFromGPS(); msg = `Lieu enregistré : ${l.name}.`; } catch (e) { msg = `Position non trouvée : ${e.message || e}`; } }
@@ -673,7 +675,7 @@ if (family === "small") {
   // La page garde sa forme. Elle est posée sur un fond gris arrondi ; la place qui reste va aux infos.
   const MAT = Math.round(6 * K);
   const pageNat = pageImg ? (W - 2 * MAT) * pageImg.size.height / pageImg.size.width + 2 * MAT : 0;
-  const ZSP = Math.round(3 * K);
+  const ZSP = Math.round(3 * K), ZHS = S(11.5), ZHINT = Math.ceil(ZHS * 1.25) + Math.round(4 * K);
   const pHe = parashaHe(parasha);
   // En-tête du grand widget, en 3 lignes, pour laisser le plus de place au pitgam :
   //  1. la date, la date en hébreu, Paris ;
@@ -700,7 +702,8 @@ if (family === "small") {
   const cdNL = nextDay ? Math.min(3, Math.max(1, Math.ceil(sysW(nextDay.name, CDS) * 1.08 / CD_NAME_W))) : 0;
   const CDH = nextDay ? Math.ceil(Math.max(CDS * 1.25 + 7, cdNL * CDS * 1.22)) : 0;
   const plan = (nZ) => {
-    const zs = ZS, zrow = zs * 1.3, zH = nZ * zrow + (nZ - 1) * ZSP;
+    // Sous les zmanim, « Tous les horaires › » : le bouton visible qui ouvre la liste complète de chabad.org.
+    const zs = ZS, zrow = zs * 1.3, zH = nZ * zrow + (nZ - 1) * ZSP + ZHINT;
     const HE = S(15);
     let PS = F(26), side = false, nlines = 1, kwUse = 0, kH = 0;
     if (ksavImg) {
@@ -867,7 +870,7 @@ if (family === "small") {
   cityBox.addSpacer(3); text(cityBox, CITY, S(12.5), "semibold", BLUE);
   w.addSpacer(GAP + extra);
   // 2e ligne : la paracha à gauche, les zmanim en gros à droite.
-  const top = w.addStack(); top.size = new Size(W, L.block); top.centerAlignContent();
+  const top = w.addStack(); top.size = new Size(W, L.block); top.centerAlignContent(); top.url = ZMANIM_URL;   // toucher la paracha ou les zmanim : tous les zmanim
   const left = top.addStack(); left.layoutVertically(); left.size = new Size(LEFT_W, L.block);
   left.addSpacer();
   const SIDE = L.side;
@@ -892,6 +895,9 @@ if (family === "small") {
   right.addSpacer();
   const zb = right.addStack(); zb.layoutVertically(); zb.spacing = ZSP;
   upcoming.slice(0, L.nZ).forEach((z, i) => zmanRow(zb, z, i === 0, false, RIGHT_W - L.timeW - 4, L.zs, L.timeW));
+  right.addSpacer(Math.round(4 * K));
+  const hint = right.addStack(); hint.size = new Size(RIGHT_W, 0); hint.url = ZMANIM_URL; hint.addSpacer();
+  const ht = text(hint, "Tous les horaires ›", ZHS, "semibold", BLUE); ht.lineLimit = 1; ht.minimumScaleFactor = 0.8;
   right.addSpacer();
   // 3e ligne : le compte à rebours du prochain jour Chabad.
   if (CDH) {
