@@ -37,9 +37,9 @@ const RD = Date;
 globalThis.Date = class extends RD { constructor(...a) { if (a.length) super(...a); else super(NOW.getTime()) } static now() { return NOW.getTime() } };
 const ZM = [['Dawn (Alot Hashachar)', '6:52 AM'], ['Earliest Tallit and Tefillin (Misheyakir)', '7:37 AM'], ['Sunrise (Hanetz Hachamah)', '8:42 AM'],
   ['Latest Shema', '10:52 AM'], ['Latest Shacharit', '11:39 AM'], ['Midday (Chatzot Hayom)', '12:56 PM'], ['Earliest Mincha (Mincha Gedolah)', '1:23 PM'],
-  ['Mincha Ketanah', '3:01 PM'], ['Plag Hamincha', '3:42 PM'], ['Sunset (Shkiah)', '4:58 PM'], ['Nightfall (Tzeit Hakochavim)', '5:42 PM'], ['Midnight (Chatzot HaLailah)', '12:49 AM']];
+  ['Mincha Ketanah ("Small Mincha")', '3:01 PM'], ['Plag Hamincha', '3:42 PM'], ['Sunset (Shkiah)', '4:58 PM'], ['Nightfall (Tzeit Hakochavim)', '5:42 PM'], ['Midnight (Chatzot HaLailah)', '12:49 AM']];
 const rss = u => { const d = /tdate=(\d+)\/(\d+)\/(\d+)/.exec(u); const day = +d[2]; const hd = day === 22 ? 12 : day === 23 ? 13 : 14;
-  return `<hebrew_date>Tevet ${hd}, 5787</hebrew_date>` + ZM.map(([n, t]) => `<title>${n} - ${t.replace(' ', ' ')} -- x</title>`).join('') };
+  return `<hebrew_date>Tevet ${hd}, 5787</hebrew_date>` + '<title>Zmanim - Halachic Times for Paris, France</title>' + ZM.map(([n, t]) => `<item><title>${n.replace(/"/g, '&quot;')} - ${t} -- (x)</title></item>`).join('') + '<item><title>Shaah Zmanit (proportional hour) - 42:14 min. -- (x)</title></item>' };
 globalThis.Request = class { constructor(u) { this.u = u } async loadString() { return rss(this.u) }
   async loadJSON() { if (this.u.includes('pitgamim-texte')) return JSON.parse(fs.readFileSync(REPO + '/calendrier/pitgamim-texte.json', 'utf8'));
     if (this.u.includes('shiourim')) return JSON.parse(fs.readFileSync(REPO + '/calendrier/hayom-yom-shiourim.json', 'utf8'));
@@ -57,14 +57,14 @@ if (opt.part) KC['zmanim-paris-part'] = JSON.stringify({ page: opt.page, part: o
 globalThis.Keychain = { contains: k => k in KC, get: k => KC[k], set: (k, v) => { KC[k] = v }, remove: k => { delete KC[k] } };
 if (opt.keychain) Object.assign(KC, opt.keychain);   // ex. un lieu enregistré
 let HTML = null;
-globalThis.WebView = class { async loadHTML(h) { HTML = h } async present() {} };
+globalThis.WebView = class { async loadHTML(h) { HTML = h } async present() {} async evaluateJavaScript() { return new Promise(() => {}) } };
 globalThis.Script = { setWidget(w) { globalThis.__W = w }, complete() {}, name: () => 'Zmanim Paris' };
-globalThis.args = { queryParameters: opt.open ? { page: String(opt.page), part: String(opt.open) } : {} };
-globalThis.config = { widgetFamily: opt.family || 'large', runsInWidget: !opt.open };
+globalThis.args = { queryParameters: opt.zmanim ? { zmanim: '1' } : opt.open ? { page: String(opt.page), part: String(opt.open) } : {} };
+globalThis.config = { widgetFamily: opt.family || 'large', runsInWidget: !opt.open && !opt.zmanim };
 let src = fs.readFileSync(REPO + '/scriptable/Zmanim-Paris.js', 'utf8');
 src = src.replace('const pageNum = pageNumberFor(now, TEXT_POOL);', `const pageNum = ${opt.page || 0} || pageNumberFor(now, TEXT_POOL);`);
 await (new Function('return (async()=>{' + src + '})()'))();
 const ser = n => { if (!n || typeof n !== 'object') return n; const o = {}; for (const k of Object.keys(n)) { const v = n[k]; if (typeof v === 'function') continue;
   o[k] = k === 'kids' ? v.map(ser) : (v && v.constructor && v.constructor.name === 'Node') ? ser(v) : v } return o };
 const w = globalThis.__W;
-console.log(JSON.stringify(opt.open ? { html: HTML } : { tree: ser(w), bg: w.backgroundColor, pad: w.pad, url: w.url }));
+console.log(JSON.stringify(opt.open || opt.zmanim ? { html: HTML } : { tree: ser(w), bg: w.backgroundColor, pad: w.pad, url: w.url }));

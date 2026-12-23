@@ -37,6 +37,14 @@ Le pitgam est écrit en entier quand il tient en 11,5 points ou plus ; sinon le 
 
 En taille moyenne : la pastille du jour Chabad, la date, Paris, la paracha et 2 zmanim à gauche ; à droite, une partie du pitgam en texte (celle de l'heure), en entier quand elle tient en 10 points ou plus. 
 
+## Tous les zmanim de chabad.org
+
+**Touche les zmanim sur le widget** : une carte s'ouvre avec tous les zmanim du jour de chabad.org, dans l'ordre du site (aube, talit et tefilines, lever du soleil, Chéma, Cha'harit… jusqu'à minuit, avec l'allumage des bougies, la fin du Chabbat ou d'un jeûne les jours où il y en a, et l'heure proportionnelle). Chaque zman a son nom en français, et celui de chabad.org dessous. Ceux déjà passés sont en gris, le prochain est mis en avant avec le temps qu'il reste. L'onglet **Demain** montre ceux du lendemain, et « Voir sur chabad.org » ouvre la page du site.
+
+En haut, **« 📍 Ma position »** et **« Paris »** changent le lieu sur place : la liste se refait aussitôt, et le widget prend le même lieu.
+
+<img src="captures/apercu-tous-les-zmanim.png" width="600">
+
 ## Changer de lieu (📍 ma position)
 
 Les zmanim viennent de chabad.org, pour Paris par défaut. Pour avoir ceux de l'endroit où tu es :

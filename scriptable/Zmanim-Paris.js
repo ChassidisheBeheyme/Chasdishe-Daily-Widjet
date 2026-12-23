@@ -18,10 +18,29 @@ const zmanimURL = (lieu, date) => {
   return `https://www.chabad.org/tools/rss/zmanim.xml?locationId=${lieu.id}&locationType=${lieu.type}&tdate=${d}`;
 };
 // Menu dans l'app Scriptable (pas dans le widget, ni quand on ouvre un pitgam) : changer de lieu.
-const inApp = !config.runsInWidget && !((typeof args !== "undefined" && args.queryParameters) || {}).page;
+const QP = (typeof args !== "undefined" && args.queryParameters) || {};
+const inApp = !config.runsInWidget && !QP.page && !QP.zmanim;
 let QUIT = false;
 if (inApp) await lieuMenu();
 const CITY = LIEU.name;
+// La position de l'iPhone (latitude, longitude, ville, fuseau horaire), vérifiée auprès de chabad.org, puis gardée.
+async function lieuFromGPS() {
+  Location.setAccuracyToHundredMeters();
+  const pos = await Location.current();
+  let name = "Ma position", tz = "";
+  try {
+    const g = (await Location.reverseGeocode(pos.latitude, pos.longitude, "fr"))[0] || {};
+    name = g.locality || g.subAdministrativeArea || g.administrativeArea || g.name || name;
+    tz = g.timeZone && (g.timeZone.identifier || g.timeZone) || "";
+  } catch (e) {}
+  if (typeof tz !== "string" || !/^[A-Za-z_]+\/[A-Za-z_\/-]+$/.test(tz)) tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris";
+  const lieu = { type: 3, lat: pos.latitude, lng: pos.longitude, tz, name };
+  const xml = await new Request(zmanimURL(lieu, new Date())).loadString();
+  if (!/Custom:/.test(xml) || !/<item>/.test(xml)) throw new Error("chabad.org n'a pas renvoyé d'horaires pour ce lieu.");
+  Keychain.set(LIEU_KEY, JSON.stringify(lieu)); LIEU = lieu;
+  return lieu;
+}
+function lieuParis() { try { Keychain.remove(LIEU_KEY); } catch (e) {} LIEU = PARIS; }
 async function lieuMenu() {
   const a = new Alert();
   a.title = `Zmanim — ${LIEU.name}`;
@@ -33,23 +52,11 @@ async function lieuMenu() {
   const custom = LIEU.type !== 1 || LIEU.id !== 394;
   const r = await a.presentSheet();
   if (r === -1) { QUIT = true; return; }                     // « Fermer »
-  if (custom && r === 1) { Keychain.remove(LIEU_KEY); LIEU = PARIS; return; }   // « Revenir à Paris »
+  if (custom && r === 1) { lieuParis(); return; }   // « Revenir à Paris »
   if (r === 0) {
     try {
-      Location.setAccuracyToHundredMeters();
-      const pos = await Location.current();
-      let name = "Ma position", tz = "";
-      try {
-        const g = (await Location.reverseGeocode(pos.latitude, pos.longitude, "fr"))[0] || {};
-        name = g.locality || g.subAdministrativeArea || g.administrativeArea || g.name || name;
-        tz = g.timeZone && (g.timeZone.identifier || g.timeZone) || "";
-      } catch (e) {}
-      if (typeof tz !== "string" || !/^[A-Za-z_]+\/[A-Za-z_\/-]+$/.test(tz)) tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris";
-      const lieu = { type: 3, lat: pos.latitude, lng: pos.longitude, tz, name };
-      // On vérifie auprès de chabad.org avant d'enregistrer.
-      const xml = await new Request(zmanimURL(lieu, new Date())).loadString();
-      if (!/Custom:/.test(xml) || !/<item>/.test(xml)) throw new Error("chabad.org n'a pas renvoyé d'horaires pour ce lieu.");
-      Keychain.set(LIEU_KEY, JSON.stringify(lieu)); LIEU = lieu;
+      const lieu = await lieuFromGPS();
+      const name = lieu.name, tz = lieu.tz;
       const ok = new Alert(); ok.title = `📍 ${name}`;
       ok.message = `Lieu enregistré : les horaires viennent maintenant de chabad.org pour ${name} (fuseau ${tz}).`;
       ok.addAction("OK"); await ok.present();
@@ -125,6 +132,18 @@ const NAMES = [
   [/Sunset/, "Shkiah", "Shkiah"], [/Nightfall/, "Tzeit Hakochavim", "Tzeit"], [/Midnight/, "Chatzot HaLailah", "Chatzot L."],
 ];
 
+// Les zmanim de chabad.org en français (le nom de chabad.org reste écrit dessous).
+const FR_ZMANIM = [
+  [/Dawn/, "Aube"], [/Misheyakir|Earliest Tallit/, "Talit et tefilines, au plus tôt"], [/Sunrise/, "Lever du soleil"],
+  [/Latest Shema/, "Chéma, au plus tard"], [/Latest Shacharit/, "Cha'harit, au plus tard"], [/Midday/, "Milieu du jour"],
+  [/Earliest Mincha|Gedol/, "Min'ha, au plus tôt"], [/Ketan/, "Min'ha ketana"], [/Plag/, "Plag haMin'ha"],
+  [/Candle/, "Allumage des bougies"], [/Sunset/, "Coucher du soleil"], [/Shabbat Ends/, "Fin du Chabbat"],
+  [/(Holiday|Yom Tov|Festival) Ends/, "Fin de la fête"], [/Fast Begins/, "Début du jeûne"], [/Fast Ends/, "Fin du jeûne"],
+  [/Nightfall/, "Tombée de la nuit"], [/Midnight/, "Minuit"], [/Shaah Zmanit/, "Heure proportionnelle"],
+  [/Chametz.*Eat|Latest.*Eat/i, "'Hamets : manger, au plus tard"], [/Chametz.*Burn|Burn/i, "'Hamets : brûler, au plus tard"],
+];
+const frZman = label => (FR_ZMANIM.find(([re]) => re.test(label)) || [null, label])[1];
+
 // ---------- Outils ----------
 const pad = n => String(n).padStart(2, "0");
 const dayNumber = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
@@ -166,8 +185,24 @@ async function zmanimFor(date) {
     if (/Midnight/.test(m[1]) && h < 12) at = new Date(at.getTime() + 86400000);
     zm.push({ n: name[1], s: name[2], at });
   }
+  // La liste complète, dans l'ordre de chabad.org (avec l'allumage des bougies, la fin du Chabbat, les jeûnes…).
+  const all = [];
+  const ire = /<item>[\s\S]*?<title>([^<]+)<\/title>/g;
+  let it;
+  while ((it = ire.exec(xml))) {
+    const t = it[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+    const mm = /^(.*?) - (\d{1,2}):(\d{2})(?: (AM|PM))?( min\.?)?/.exec(t);
+    if (!mm) continue;
+    const label = mm[1].trim();
+    if (mm[5]) { all.push({ label, fr: frZman(label), dur: `${mm[2]} min ${mm[3]} s` }); continue; }
+    if (!mm[4]) continue;
+    const h = +mm[2] % 12 + (mm[4] === "PM" ? 12 : 0);
+    let at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, +mm[3]);
+    if (/Midnight/.test(label) && h < 12) at = new Date(at.getTime() + 86400000);
+    all.push({ label, fr: frZman(label), at });
+  }
   const hd = /<hebrew_date>\s*([^<,]+?) (\d+), (\d+)\s*<\/hebrew_date>/.exec(xml);
-  return { zm, heb: hd ? `${hd[2]} ${hd[1]} ${hd[3]}` : "", hMonth: hd ? hd[1].trim() : "", hDay: hd ? +hd[2] : 0, hYear: hd ? +hd[3] : 0 };
+  return { zm, all, heb: hd ? `${hd[2]} ${hd[1]} ${hd[3]}` : "", hMonth: hd ? hd[1].trim() : "", hDay: hd ? +hd[2] : 0, hYear: hd ? +hd[3] : 0 };
 }
 
 // Paracha de la semaine, depuis hebcal.com (le mot après « Parashat »).
@@ -359,6 +394,89 @@ if (pageText) {
 const partUrl = i => `scriptable:///run/${encodeURIComponent(Script.name())}?page=${pageNum}&part=${i}`;
 // Toucher « 📍 Paris » sur le widget ouvre le menu du lieu (« Utiliser ma position »).
 const LIEU_URL = `scriptable:///run/${encodeURIComponent(Script.name())}?lieu=1`;
+// Toucher les zmanim sur le widget ouvre tous les zmanim du jour de chabad.org.
+const ZMANIM_URL = `scriptable:///run/${encodeURIComponent(Script.name())}?zmanim=1`;
+// Ouvert en touchant les zmanim du widget : tous les zmanim de chabad.org, aujourd'hui et demain, dans une
+// carte (pas en plein écran). En haut, le lieu, avec « 📍 Ma position » et « Paris » pour en changer sur place.
+if (params.zmanim && !config.runsInWidget) {
+  const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const chabadPage = (lieu, d) => {
+    const td = `${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${d.getFullYear()}`;
+    if (lieu.type === 3) return `https://www.chabad.org/calendar/zmanim_cdo/coords/${lieu.lat.toFixed(4)}%2C${lieu.lng.toFixed(4)}/locationid/394/locationtype/3/n/${encodeURIComponent(lieu.name)}/tdate/${td}/tzname/${String(lieu.tz).replace(/\//g, "*")}/jewish/Halachic-Times.htm`;
+    return `https://www.chabad.org/calendar/zmanim_cdo/locationId/${lieu.id}/locationType/${lieu.type}/tdate/${td}/jewish/Halachic-Times.htm`;
+  };
+  const frDate = d => d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const dayData = (dz, d, title) => ({ title, date: frDate(d), heb: dz.heb,
+    rows: dz.all.map(z => ({ fr: z.fr, label: z.label, t: z.at ? z.at.getTime() : null, hm: z.at ? hm(z.at) : z.dur })) });
+  const pageHTML = (days, msg) => `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#fff;--card:#F2F2F7;--ink:#111;--gray:#6e6e73;--line:#d9d9de;--blue:#2F6DB0;--soft:#E8F0FA}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1C1C1E;--ink:#F2F2F2;--gray:#98989D;--line:#38383A;--blue:#6AAEF2;--soft:#17263A}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
+h1{margin:0;font-size:26px;font-weight:700}
+.date{color:var(--gray);font-size:15px;margin-top:3px}
+.lieu{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.city{font-weight:600;color:var(--blue);font-size:16px;margin-right:auto}
+button{font:600 15px -apple-system,sans-serif;border:0;border-radius:18px;padding:9px 14px;min-height:40px;background:var(--card);color:var(--ink)}
+button.on{background:var(--blue);color:#fff}
+.msg{font-size:14px;color:var(--gray);margin:6px 0 0;min-height:18px}
+.tabs{display:flex;gap:6px;background:var(--card);border-radius:12px;padding:3px;margin:12px 0 10px}
+.tabs button{flex:1;border-radius:9px;background:transparent;min-height:36px;padding:7px}
+.tabs button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.list{background:var(--card);border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .n{flex:1;min-width:0}.row .f{font-size:17px;font-weight:600}.row .e{font-size:13px;color:var(--gray);margin-top:2px}
+.row .h{font:600 20px -apple-system,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.row .in{display:block;font-size:12px;font-weight:600;color:var(--blue);text-align:right;margin-top:2px}
+.row.past{opacity:.45}.row.next{background:var(--soft)}.row.next .h{color:var(--blue)}
+.foot{color:var(--gray);font-size:13px;text-align:center;margin:14px 0 4px;line-height:1.4}
+a{display:block;text-align:center;color:var(--blue);font-size:16px;padding:8px 0;text-decoration:none}
+@media (max-width:340px){.row .f{font-size:15px}.row .h{font-size:18px}.row{padding:10px 12px}}
+</style></head><body><div class="wrap">
+<h1>Zmanim</h1><div class="date" id="date"></div>
+<div class="lieu"><span class="city">📍 ${esc(LIEU.name)}</span>
+<button id="gps" class="${LIEU.type === 3 ? "on" : ""}">📍 Ma position</button><button id="paris" class="${LIEU.type === 1 && LIEU.id === 394 ? "on" : ""}">Paris</button></div>
+<div class="msg" id="msg">${esc(msg || "")}</div>
+<div class="tabs"><button id="t0" class="on">Aujourd'hui</button><button id="t1">Demain</button></div>
+<div class="list" id="list"></div>
+<div class="foot">Horaires de chabad.org pour ${esc(LIEU.name)}${LIEU.type === 3 ? " (ta position)" : ""}.</div>
+<a id="web" href="${esc(chabadPage(LIEU, now))}">Voir sur chabad.org</a>
+</div><script>
+const D=${JSON.stringify(days)},W=${JSON.stringify([chabadPage(LIEU, now), chabadPage(LIEU, addDays(now, 1))])};let cur=0;
+function dur(ms){const m=Math.round(ms/60000);return m<60?'dans '+m+' min':'dans '+Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')}
+function draw(){const d=D[cur],now=Date.now();let next=-1;
+d.rows.forEach((r,i)=>{if(next<0&&r.t&&r.t>now)next=i});
+document.getElementById('date').textContent=d.date+(d.heb?' · '+d.heb:'');
+document.getElementById('list').innerHTML=d.rows.map((r,i)=>'<div class="row'+(r.t&&r.t<=now?' past':'')+(i===next?' next':'')+'"><div class="n"><div class="f">'+r.fr+'</div>'+(r.fr!==r.label?'<div class="e">'+r.label+'</div>':'')+'</div><div class="h">'+r.hm+(i===next?'<span class="in">'+dur(r.t-now)+'</span>':'')+'</div></div>').join('');
+['t0','t1'].forEach((id,j)=>document.getElementById(id).classList.toggle('on',j===cur));document.getElementById('web').href=W[cur]}
+document.getElementById('t0').onclick=()=>{cur=0;draw()};document.getElementById('t1').onclick=()=>{cur=1;draw()};
+draw();setInterval(draw,30000);
+</script></body></html>`;
+  // Les rangées viennent de chabad.org : on échappe leur texte avant de l'écrire dans la page.
+  const build = async msg => {
+    const [z0, z1] = await Promise.all([zmanimFor(now), zmanimFor(addDays(now, 1))]);
+    const safe = dz => ({ ...dz, all: dz.all.map(z => ({ ...z, fr: esc(z.fr), label: esc(z.label) })) });
+    return pageHTML([dayData(safe(z0), now, "Aujourd'hui"), dayData(safe(z1), addDays(now, 1), "Demain")], msg);
+  };
+  const wv = new WebView();
+  await wv.loadHTML(await build(""));
+  const shown = wv.present(false);
+  // Les boutons du lieu : la page répond « gps » ou « paris », le script change le lieu et redessine la liste.
+  const ask = () => wv.evaluateJavaScript(`document.getElementById('gps').onclick=()=>{document.getElementById('msg').textContent='Recherche de ta position…';completion('gps')};document.getElementById('paris').onclick=()=>completion('paris');`, true);
+  let open = true; shown.then(() => { open = false; });
+  while (open) {
+    const act = await Promise.race([shown.then(() => "close"), ask()]);
+    if (act === "close" || !open) break;
+    let msg = "";
+    if (act === "gps") { try { const l = await lieuFromGPS(); msg = `Lieu enregistré : ${l.name}.`; } catch (e) { msg = `Position non trouvée : ${e.message || e}`; } }
+    else if (act === "paris") { lieuParis(); msg = "Lieu enregistré : Paris."; }
+    try { await wv.loadHTML(await build(msg)); } catch (e) {}
+  }
+  Script.complete();
+  return;
+}
 // Ouvert en touchant un bouton ou le pitgam : on montre tous les pitgamim de la page, en grand, celui choisi en premier.
 if (params.part && pageText && !config.runsInWidget) {
   const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -770,7 +888,7 @@ if (family === "small") {
   }
   left.addSpacer();
   top.addSpacer(6);
-  const right = top.addStack(); right.layoutVertically(); right.size = new Size(RIGHT_W, L.block);
+  const right = top.addStack(); right.layoutVertically(); right.size = new Size(RIGHT_W, L.block); right.url = ZMANIM_URL;
   right.addSpacer();
   const zb = right.addStack(); zb.layoutVertically(); zb.spacing = ZSP;
   upcoming.slice(0, L.nZ).forEach((z, i) => zmanRow(zb, z, i === 0, false, RIGHT_W - L.timeW - 4, L.zs, L.timeW));
@@ -913,7 +1031,8 @@ if (family === "small") {
   if (LW) { l1.size = new Size(LW, 0); l1.addSpacer(); cityRow.size = new Size(LW, 0); cityBox.size = new Size(LW, 0); cityBox.addSpacer(); }
   const pr2 = left.addStack(); if (LW) pr2.size = new Size(LW, 0); text(pr2, parasha || "—", LW ? MS(22) : 30, "medium"); if (LW) pr2.addSpacer();
   left.addSpacer();
-  upcoming.slice(0, 2).forEach((z, i) => LW ? zmanRow(left, z, i === 0, true, LW - Math.ceil(MS(14) * 3.3) - 4, MS(14), Math.ceil(MS(14) * 3.3)) : zmanRow(left, z, i === 0, false, 128));
+  const zbox = left.addStack(); zbox.layoutVertically(); zbox.url = ZMANIM_URL;
+  upcoming.slice(0, 2).forEach((z, i) => LW ? zmanRow(zbox, z, i === 0, true, LW - Math.ceil(MS(14) * 3.3) - 4, MS(14), Math.ceil(MS(14) * 3.3)) : zmanRow(zbox, z, i === 0, false, 128));
   row.addSpacer(8);
   if (pageText) {
     const it = pageText[ACTIVE - 1], PPm = 7, RW = W - LW - 8, tw = RW - 2 * PPm - (it.l ? 16 : 0), th = H - 2 * PPm;
