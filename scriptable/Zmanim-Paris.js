@@ -179,9 +179,19 @@ function pageNumberFor(date, pool) {
 const pageUrlOf = n => PAGES_URL + String(n).padStart(3, "0") + ".png";
 
 // Zmanim et date hébraïque d'un jour, depuis le flux RSS de chabad.org.
+async function zmanimXML(url) {
+  const fm = FileManager.local();
+  let h = 5381; for (const c of url) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
+  const path = fm.joinPath(fm.cachesDirectory ? fm.cachesDirectory() : fm.documentsDirectory(), `zmanim-${h.toString(36)}.xml`);
+  try { if (fm.fileExists(path)) return fm.readString(path); } catch (e) {}
+  const rq = new Request(url); rq.timeoutInterval = 15;
+  const xml = await rq.loadString();
+  try { if (/<item>/.test(xml)) fm.writeString(path, xml); } catch (e) {}
+  return xml;
+}
 async function zmanimFor(date) {
   const url = zmanimURL(LIEU, date);
-  const xml = await new Request(url).loadString();
+  const xml = await zmanimXML(url);
   const zm = [];
   const re = /<title>([^<]+?) - (\d{1,2}):(\d{2}) (AM|PM) -- /g;
   let m;
@@ -358,56 +368,10 @@ function hebDateLetters(month, day, year, weekday) {
 
 // ---------- Données ----------
 const now = new Date();
-const [d0, d1] = await Promise.all([zmanimFor(now), zmanimFor(addDays(now, 1))]);
-const sunset = d0.zm.find(z => z.n === "Shkiah");
-// Après la chkia, on est déjà dans le jour hébreu suivant : mardi soir, c'est déjà mercredi (יום רביעי).
-const afterShkia = !!(sunset && now >= sunset.at);
-const effDate = afterShkia ? addDays(now, 1) : now;
-const parasha = await parashaFor(effDate);
-const hebDay = afterShkia ? d1 : d0;
-const hebDate = hebDay.heb;
-const hebDateHe = hebDateLetters(hebDay.hMonth, hebDay.hDay, hebDay.hYear, effDate.getDay());
-let shiurim = null;
-try { shiurim = await shiurimFor(hebDay.hMonth, hebDay.hDay); } catch (e) {}
-// Le חומש du jour : paracha de la semaine et montée du jour de la semaine (s'il n'y a pas de paracha cette
-// semaine, par exemple pendant une fête, on garde le texte du Hayom Yom).
-if (shiurim) { const c = chumashFor(parasha, effDate.getDay()); if (c) shiurim = { ...shiurim, chumash: c }; }
-const upcoming = [...d0.zm, ...d1.zm].sort((a, b) => a.at - b.at).filter(z => z.at > now);
-// Prochain jour Chabad : après la chkia, le jour hébreu de demain a déjà commencé.
-const today = dayNumber(sunset && now >= sunset.at ? addDays(now, 1) : now);
-const nextDay = CHABAD_DAYS.map(([iso, heb, name]) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  return { heb, name, left: Date.UTC(y, m - 1, d) / 86400000 - today };
-}).find(e => e.left >= 0);
-const whenText = e => e.left === 0 ? "Aujourd'hui" : e.left === 1 ? "Demain" : `J-${e.left}`;
-let PIT_DATA = null;
-try { PIT_DATA = await loadPitData(); } catch (e) {}
-const TEXT_POOL = PIT_DATA ? Object.keys(PIT_DATA).filter(k => pageTextOf(PIT_DATA, k)).map(Number).sort((a, b) => a - b) : null;
-const pageNum = pageNumberFor(now, TEXT_POOL);
-const pageUrl = pageUrlOf(pageNum);
-const pageText = pageTextOf(PIT_DATA, pageNum);
-// Partie affichée : celle que l'on a touchée (gardée 6 heures, pour la même page), sinon celle de l'heure.
-const PART_KEY = "zmanim-paris-part";
-const params = (typeof args !== "undefined" && args.queryParameters) || {};
-if (params.part) Keychain.set(PART_KEY, JSON.stringify({ page: Number(params.page || pageNum), part: Number(params.part), at: Date.now() }));
-let ACTIVE = 1;
-if (pageText) {
-  const n = pageText.length;
-  ACTIVE = Math.min(n, Math.floor(now.getHours() * n / 24) + 1);
-  try {
-    const c = Keychain.contains(PART_KEY) ? JSON.parse(Keychain.get(PART_KEY)) : null;
-    if (c && c.page === pageNum && Date.now() - c.at < 6 * 3600000 && c.part >= 1 && c.part <= n) ACTIVE = c.part;
-  } catch (e) {}
-}
-const partUrl = i => `scriptable:///run/${encodeURIComponent(Script.name())}?page=${pageNum}&part=${i}`;
-// Toucher « 📍 Paris » sur le widget ouvre le menu du lieu (« Utiliser ma position »).
-const LIEU_URL = `scriptable:///run/${encodeURIComponent(Script.name())}?lieu=1`;
-// Toucher les zmanim sur le widget ouvre tous les zmanim du jour de chabad.org.
-const ZMANIM_URL = `scriptable:///run/${encodeURIComponent(Script.name())}?zmanim=1`;
-// Ouvert en touchant « Tous les horaires › » : tous les zmanim de chabad.org pour un jour, dans une carte (pas en
+// Ouvert en touchant « Tous les horaires › » (avant tout le reste, pour s'ouvrir vite : un seul chargement) : tous les zmanim de chabad.org pour un jour, dans une carte (pas en
 // plein écran). On change de jour avec ‹ ›, « Aujourd'hui » ou le calendrier 📅 (toute date que chabad.org donne),
 // et de lieu avec « 📍 Ma position » ou « Paris ». La page répond au script, qui recharge la liste.
-if ((params.zmanim || SHOW_ZMANIM) && !config.runsInWidget) {
+if ((QP.zmanim || SHOW_ZMANIM) && !config.runsInWidget) {
   const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const chabadPage = (lieu, d) => {
@@ -499,6 +463,52 @@ $('pick').onchange=e=>{if(e.target.value)go('date:'+e.target.value)};})()`, true
   Script.complete();
   return;
 }
+const [d0, d1] = await Promise.all([zmanimFor(now), zmanimFor(addDays(now, 1))]);
+const sunset = d0.zm.find(z => z.n === "Shkiah");
+// Après la chkia, on est déjà dans le jour hébreu suivant : mardi soir, c'est déjà mercredi (יום רביעי).
+const afterShkia = !!(sunset && now >= sunset.at);
+const effDate = afterShkia ? addDays(now, 1) : now;
+const parasha = await parashaFor(effDate);
+const hebDay = afterShkia ? d1 : d0;
+const hebDate = hebDay.heb;
+const hebDateHe = hebDateLetters(hebDay.hMonth, hebDay.hDay, hebDay.hYear, effDate.getDay());
+let shiurim = null;
+try { shiurim = await shiurimFor(hebDay.hMonth, hebDay.hDay); } catch (e) {}
+// Le חומש du jour : paracha de la semaine et montée du jour de la semaine (s'il n'y a pas de paracha cette
+// semaine, par exemple pendant une fête, on garde le texte du Hayom Yom).
+if (shiurim) { const c = chumashFor(parasha, effDate.getDay()); if (c) shiurim = { ...shiurim, chumash: c }; }
+const upcoming = [...d0.zm, ...d1.zm].sort((a, b) => a.at - b.at).filter(z => z.at > now);
+// Prochain jour Chabad : après la chkia, le jour hébreu de demain a déjà commencé.
+const today = dayNumber(sunset && now >= sunset.at ? addDays(now, 1) : now);
+const nextDay = CHABAD_DAYS.map(([iso, heb, name]) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return { heb, name, left: Date.UTC(y, m - 1, d) / 86400000 - today };
+}).find(e => e.left >= 0);
+const whenText = e => e.left === 0 ? "Aujourd'hui" : e.left === 1 ? "Demain" : `J-${e.left}`;
+let PIT_DATA = null;
+try { PIT_DATA = await loadPitData(); } catch (e) {}
+const TEXT_POOL = PIT_DATA ? Object.keys(PIT_DATA).filter(k => pageTextOf(PIT_DATA, k)).map(Number).sort((a, b) => a - b) : null;
+const pageNum = pageNumberFor(now, TEXT_POOL);
+const pageUrl = pageUrlOf(pageNum);
+const pageText = pageTextOf(PIT_DATA, pageNum);
+// Partie affichée : celle que l'on a touchée (gardée 6 heures, pour la même page), sinon celle de l'heure.
+const PART_KEY = "zmanim-paris-part";
+const params = (typeof args !== "undefined" && args.queryParameters) || {};
+if (params.part) Keychain.set(PART_KEY, JSON.stringify({ page: Number(params.page || pageNum), part: Number(params.part), at: Date.now() }));
+let ACTIVE = 1;
+if (pageText) {
+  const n = pageText.length;
+  ACTIVE = Math.min(n, Math.floor(now.getHours() * n / 24) + 1);
+  try {
+    const c = Keychain.contains(PART_KEY) ? JSON.parse(Keychain.get(PART_KEY)) : null;
+    if (c && c.page === pageNum && Date.now() - c.at < 6 * 3600000 && c.part >= 1 && c.part <= n) ACTIVE = c.part;
+  } catch (e) {}
+}
+const partUrl = i => `scriptable:///run/${encodeURIComponent(Script.name())}?page=${pageNum}&part=${i}`;
+// Toucher « 📍 Paris » sur le widget ouvre le menu du lieu (« Utiliser ma position »).
+const LIEU_URL = `scriptable:///run/${encodeURIComponent(Script.name())}?lieu=1`;
+// Toucher les zmanim sur le widget ouvre tous les zmanim du jour de chabad.org.
+const ZMANIM_URL = `scriptable:///run/${encodeURIComponent(Script.name())}?zmanim=1`;
 // Ouvert en touchant un bouton ou le pitgam : on montre tous les pitgamim de la page, en grand, celui choisi en premier.
 if (params.part && pageText && !config.runsInWidget) {
   const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;");
