@@ -179,19 +179,38 @@ function pageNumberFor(date, pool) {
 const pageUrlOf = n => PAGES_URL + String(n).padStart(3, "0") + ".png";
 
 // Zmanim et date hébraïque d'un jour, depuis le flux RSS de chabad.org.
-async function zmanimXML(url) {
-  const fm = FileManager.local();
-  let h = 5381; for (const c of url) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
-  const path = fm.joinPath(fm.cachesDirectory ? fm.cachesDirectory() : fm.documentsDirectory(), `zmanim-${h.toString(36)}.xml`);
+// Les zmanim d'un jour et d'un lieu ne changent pas : chaque liste chargée est gardée sur l'iPhone, dans le dossier
+// de Scriptable que l'app et le widget partagent. Le widget les prépare (voir plus bas), et la liste s'ouvre aussitôt.
+const ZCACHE = (() => { const fm = FileManager.local(), dir = fm.joinPath(fm.documentsDirectory(), "zmanim-cache");
+  try { if (fm.isDirectory && !fm.isDirectory(dir)) fm.createDirectory(dir, true); } catch (e) {} return dir; })();
+const zKey = (url, date) => { let h = 5381; for (const c of url) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${h.toString(36)}.xml`; };
+async function zmanimXML(url, date, onlyCache = false) {
+  const fm = FileManager.local(), path = fm.joinPath(ZCACHE, zKey(url, date));
   try { if (fm.fileExists(path)) return fm.readString(path); } catch (e) {}
+  if (onlyCache) return null;
   const rq = new Request(url); rq.timeoutInterval = 15;
   const xml = await rq.loadString();
   try { if (/<item>/.test(xml)) fm.writeString(path, xml); } catch (e) {}
   return xml;
 }
+// Une fois par jour, pendant un rafraîchissement du widget : les 7 jours suivants sont mis de côté, et les
+// listes de plus de 3 jours en arrière sont effacées. Jamais plus de 8 secondes, pour ne pas ralentir le widget.
+async function prepareZmanim(today) {
+  const mark = `${dayNumber(today)}|${JSON.stringify(LIEU)}`;
+  try { if (Keychain.contains("zmanim-prepare") && Keychain.get("zmanim-prepare") === mark) return; } catch (e) {}
+  const days = [2, 3, 4, 5, 6, 7, 8].map(n => addDays(today, n));
+  const work = Promise.all(days.map(d => zmanimXML(zmanimURL(LIEU, d), d).catch(() => null)));
+  await Promise.race([work, new Promise(ok => Timer.schedule(8000, false, ok))]);
+  try {
+    const fm = FileManager.local(), old = Number(zKey("", addDays(today, -3)).slice(0, 8));
+    for (const f of fm.listContents(ZCACHE)) if (/^\d{8}-/.test(f) && Number(f.slice(0, 8)) < old) fm.remove(fm.joinPath(ZCACHE, f));
+  } catch (e) {}
+  try { Keychain.set("zmanim-prepare", mark); } catch (e) {}
+}
 async function zmanimFor(date) {
   const url = zmanimURL(LIEU, date);
-  const xml = await zmanimXML(url);
+  const xml = await zmanimXML(url, date);
   const zm = [];
   const re = /<title>([^<]+?) - (\d{1,2}):(\d{2}) (AM|PM) -- /g;
   let m;
@@ -440,9 +459,14 @@ draw();if(TODAY)setInterval(draw,30000);
 </script></body></html>`;
   };
   const load = async d => { try { const z = await zmanimFor(d); return z.all.length ? z : null; } catch (e) { return null; } };
+  // La carte s'ouvre tout de suite : avec la liste gardée sur l'iPhone (préparée par le widget), sinon avec
+  // « Chargement… » le temps de la demander à chabad.org.
   const wv = new WebView();
-  await wv.loadHTML(pageHTML(await load(day), ""));
+  const cached = await zmanimXML(zmanimURL(LIEU, day), day, true);
+  if (cached) await wv.loadHTML(pageHTML(await load(day), ""));
+  else await wv.loadHTML(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{color-scheme:light dark}body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:-apple-system,sans-serif;color:#6e6e73}b{font-size:26px;color:CanvasText}</style></head><body><b>Zmanim</b>Chargement des horaires de chabad.org…</body></html>`);
   const shown = wv.present(false);
+  if (!cached) await wv.loadHTML(pageHTML(await load(day), ""));
   // La page répond par un mot : « gps », « paris », « prev », « next », « today » ou « date:AAAA-MM-JJ ».
   const ask = () => wv.evaluateJavaScript(`(()=>{const $=id=>document.getElementById(id),go=v=>{document.body.classList.add('busy');$('msg').textContent=v==='gps'?'Recherche de ta position…':'Chargement…';completion(v)};
 $('gps').onclick=()=>go('gps');$('paris').onclick=()=>go('paris');$('prev').onclick=()=>go('prev');$('next').onclick=()=>go('next');$('tod').onclick=()=>go('today');
@@ -464,6 +488,7 @@ $('pick').onchange=e=>{if(e.target.value)go('date:'+e.target.value)};})()`, true
   return;
 }
 const [d0, d1] = await Promise.all([zmanimFor(now), zmanimFor(addDays(now, 1))]);
+if (config.runsInWidget) { try { await prepareZmanim(now); } catch (e) {} }
 const sunset = d0.zm.find(z => z.n === "Shkiah");
 // Après la chkia, on est déjà dans le jour hébreu suivant : mardi soir, c'est déjà mercredi (יום רביעי).
 const afterShkia = !!(sunset && now >= sunset.at);
