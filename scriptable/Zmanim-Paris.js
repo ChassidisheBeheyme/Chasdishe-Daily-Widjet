@@ -194,19 +194,30 @@ async function zmanimXML(url, date, onlyCache = false) {
   try { if (/<item>/.test(xml)) fm.writeString(path, xml); } catch (e) {}
   return xml;
 }
-// Une fois par jour, pendant un rafraîchissement du widget : les 7 jours suivants sont mis de côté, et les
-// listes de plus de 3 jours en arrière sont effacées. Jamais plus de 8 secondes, pour ne pas ralentir le widget.
+// Pré-téléchargement, pendant les rafraîchissements du widget : toujours 2 semaines d'avance sur l'iPhone.
+// Doucement, pour que chabad.org ne prenne pas le widget pour un robot : une demande à la fois, une pause entre
+// deux, 4 jours au plus par rafraîchissement (les suivants viennent aux rafraîchissements d'après), 6 secondes au
+// plus. Une réponse sans horaires (page de vérification) n'est pas gardée, et on s'arrête là pour cette fois.
 async function prepareZmanim(today) {
-  const mark = `${dayNumber(today)}|${JSON.stringify(LIEU)}`;
-  try { if (Keychain.contains("zmanim-prepare") && Keychain.get("zmanim-prepare") === mark) return; } catch (e) {}
-  const days = [2, 3, 4, 5, 6, 7, 8].map(n => addDays(today, n));
-  const work = Promise.all(days.map(d => zmanimXML(zmanimURL(LIEU, d), d).catch(() => null)));
-  await Promise.race([work, new Promise(ok => Timer.schedule(8000, false, ok))]);
+  const fm = FileManager.local(), sleep = ms => new Promise(ok => Timer.schedule(ms, false, ok));
+  const start = Date.now(); let fetched = 0;
+  for (let n = 2; n <= 14 && fetched < 4 && Date.now() - start < 6000; n++) {
+    const d = addDays(today, n), url = zmanimURL(LIEU, d);
+    if (fm.fileExists(fm.joinPath(ZCACHE, zKey(url, d)))) continue;
+    if (fetched) await sleep(700);
+    fetched++;
+    let xml = null; try { xml = await zmanimXML(url, d); } catch (e) {}
+    if (!xml || !/<item>/.test(xml)) break;
+  }
+  // Une fois par jour : on efface les listes de plus de 3 jours en arrière.
   try {
-    const fm = FileManager.local(), old = Number(zKey("", addDays(today, -3)).slice(0, 8));
-    for (const f of fm.listContents(ZCACHE)) if (/^\d{8}-/.test(f) && Number(f.slice(0, 8)) < old) fm.remove(fm.joinPath(ZCACHE, f));
+    const mark = String(dayNumber(today));
+    if (!(Keychain.contains("zmanim-clean") && Keychain.get("zmanim-clean") === mark)) {
+      const old = Number(zKey("", addDays(today, -3)).slice(0, 8));
+      for (const f of fm.listContents(ZCACHE)) if (/^\d{8}-/.test(f) && Number(f.slice(0, 8)) < old) fm.remove(fm.joinPath(ZCACHE, f));
+      Keychain.set("zmanim-clean", mark);
+    }
   } catch (e) {}
-  try { Keychain.set("zmanim-prepare", mark); } catch (e) {}
 }
 async function zmanimFor(date) {
   const url = zmanimURL(LIEU, date);
@@ -448,13 +459,13 @@ a{display:block;text-align:center;color:var(--blue);font-size:16px;padding:8px 0
 <div class="date">${esc(date)}${rel && !isToday ? ` · ${rel}` : ""}</div><div class="heb">${esc(dz && dz.heb ? dz.heb : "")}</div>
 <div class="list" id="list"></div>
 <div class="foot">Horaires de chabad.org pour ${esc(LIEU.name)}${LIEU.type === 3 ? " (ta position)" : ""}.</div>
-<a href="${esc(chabadPage(LIEU, day))}">Voir ce jour sur chabad.org</a>
+<a href="#" id="web">Voir ce jour sur chabad.org (Safari)</a>
 </div><script>
 const R=${JSON.stringify(rows)},TODAY=${isToday};
 function dur(ms){const m=Math.round(ms/60000);return m<60?'dans '+m+' min':'dans '+Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')}
 function draw(){const now=Date.now();let nx=-1;
 if(TODAY)R.forEach((r,i)=>{if(nx<0&&r.t&&r.t>now)nx=i});
-document.getElementById('list').innerHTML=R.length?R.map((r,i)=>'<div class="row'+(TODAY&&r.t&&r.t<=now?' past':'')+(i===nx?' next':'')+'"><div class="n"><div class="f">'+r.fr+'</div>'+(r.fr!==r.label?'<div class="e">'+r.label+'</div>':'')+'</div><div class="h">'+r.hm+(i===nx?'<span class="in">'+dur(r.t-now)+'</span>':'')+'</div></div>').join(''):'<div class="empty">chabad.org ne donne pas d’horaires pour cette date.<br>Essaie une date plus proche.</div>'}
+document.getElementById('list').innerHTML=R.length?R.map((r,i)=>'<div class="row'+(TODAY&&r.t&&r.t<=now?' past':'')+(i===nx?' next':'')+'"><div class="n"><div class="f">'+r.fr+'</div>'+(r.fr!==r.label?'<div class="e">'+r.label+'</div>':'')+'</div><div class="h">'+r.hm+(i===nx?'<span class="in">'+dur(r.t-now)+'</span>':'')+'</div></div>').join(''):'<div class="empty">chabad.org n’a pas donné d’horaires pour ce jour.<br>Il demande parfois une vérification anti-robot : réessaie dans un moment, ou ouvre ce jour sur chabad.org (dans Safari).</div>'}
 draw();if(TODAY)setInterval(draw,30000);
 </script></body></html>`;
   };
@@ -470,7 +481,7 @@ draw();if(TODAY)setInterval(draw,30000);
   // La page répond par un mot : « gps », « paris », « prev », « next », « today » ou « date:AAAA-MM-JJ ».
   const ask = () => wv.evaluateJavaScript(`(()=>{const $=id=>document.getElementById(id),go=v=>{document.body.classList.add('busy');$('msg').textContent=v==='gps'?'Recherche de ta position…':'Chargement…';completion(v)};
 $('gps').onclick=()=>go('gps');$('paris').onclick=()=>go('paris');$('prev').onclick=()=>go('prev');$('next').onclick=()=>go('next');$('tod').onclick=()=>go('today');
-$('pick').onchange=e=>{if(e.target.value)go('date:'+e.target.value)};})()`, true);
+$('pick').onchange=e=>{if(e.target.value)go('date:'+e.target.value)};$('web').onclick=e=>{e.preventDefault();completion('web')};})()`, true);
   let open = true; shown.then(() => { open = false; });
   while (open) {
     const act = await Promise.race([shown.then(() => "close"), ask()]).catch(() => "close");
@@ -481,6 +492,7 @@ $('pick').onchange=e=>{if(e.target.value)go('date:'+e.target.value)};})()`, true
     else if (act === "prev") day = addDays(day, -1);
     else if (act === "next") day = addDays(day, 1);
     else if (act === "today") day = today0;
+    else if (act === "web") { Safari.open(chabadPage(LIEU, day)); continue; }   // dans Safari, où la vérification de chabad.org passe
     else if (/^date:\d{4}-\d{2}-\d{2}$/.test(act)) { const [y, m, dd] = act.slice(5).split("-").map(Number); day = new Date(y, m - 1, dd); }
     try { await wv.loadHTML(pageHTML(await load(day), msg)); } catch (e) {}
   }
