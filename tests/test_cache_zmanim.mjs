@@ -75,7 +75,8 @@ if (opt.twoRuns) {
   globalThis.args = { queryParameters: { zmanim: '1' } };
   __ALL.length = 0; HTML = null;
   await (new Function('return (async()=>{' + src + '})()'))();
-  console.log(JSON.stringify({ widgetLoads: first, listLoads: __ALL.length, card: /<h1>Zmanim<\/h1>/.test(HTML || ''), cached: Object.keys(files).filter(k => k.includes('zmanim-cache')).length }));
+  if (opt.out) fs.writeFileSync(opt.out, HTML || '');
+  console.log(JSON.stringify({ widgetLoads: first, listLoads: __ALL.length, days: (HTML.match(/"rows":\[/g) || []).length, card: /<h1>Zmanim<\/h1>/.test(HTML || ''), cached: Object.keys(files).filter(k => k.includes('zmanim-cache')).length }));
   process.exit(0);
 }
 console.log(JSON.stringify(opt.open || opt.zmanim ? { html: HTML } : { tree: ser(w), bg: w.backgroundColor, pad: w.pad, url: w.url }));
